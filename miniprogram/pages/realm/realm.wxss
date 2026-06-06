@@ -1,0 +1,478 @@
+.realm-page {
+  padding-bottom: 168rpx;
+  padding-top: 22rpx;
+}
+
+.realm-summary {
+  padding: 28rpx;
+}
+
+.summary-top {
+  align-items: flex-start;
+  display: flex;
+  gap: 18rpx;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  color: #1ba784;
+  font-size: 26rpx;
+  font-weight: 800;
+}
+
+.current {
+  color: #14735f;
+  font-size: 54rpx;
+  font-weight: 900;
+  line-height: 1.15;
+  margin-top: 12rpx;
+}
+
+.qi {
+  color: #12886d;
+  font-size: 28rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  max-width: 260rpx;
+  padding-top: 10rpx;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.progress-track {
+  background: #c6d7db;
+  border-radius: 999rpx;
+  height: 16rpx;
+  margin-top: 28rpx;
+  overflow: hidden;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #1ba784 0%, #75cfc5 100%);
+  border-radius: 999rpx;
+  height: 16rpx;
+}
+
+.next {
+  color: #5f7472;
+  font-size: 26rpx;
+  line-height: 1.5;
+  margin-top: 18rpx;
+}
+
+.panel-tabs {
+  align-items: center;
+  display: flex;
+  gap: 46rpx;
+  margin: 22rpx 4rpx 0;
+  padding: 0 4rpx;
+}
+
+.panel-tab {
+  align-items: center;
+  background: transparent;
+  border-radius: 0;
+  color: #5f7472;
+  display: flex;
+  font-size: 27rpx;
+  font-weight: 800;
+  height: 72rpx;
+  justify-content: center;
+  line-height: 72rpx;
+  min-width: 80rpx;
+  padding: 0 2rpx;
+  transform: scale(1);
+  transition: transform 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.panel-tab.active {
+  box-shadow: inset 0 -4rpx 0 #1ba784;
+  color: #17352f;
+}
+
+.realm-group-scroll {
+  margin: 0 -2rpx 14rpx;
+  position: relative;
+  white-space: nowrap;
+  width: auto;
+}
+
+.realm-group-scroll::after {
+  background: linear-gradient(90deg, rgba(238, 247, 242, 0) 0%, #eef7f2 100%);
+  content: "";
+  height: 100%;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44rpx;
+}
+
+.realm-groups {
+  padding: 4rpx 52rpx 10rpx 2rpx;
+  white-space: nowrap;
+}
+
+.realm-group {
+  align-items: center;
+  background: rgba(255, 254, 249, 0.72);
+  border: 0;
+  border-radius: 999rpx;
+  box-sizing: border-box;
+  color: #5f7472;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  font-weight: 800;
+  height: 72rpx;
+  justify-content: center;
+  line-height: 72rpx;
+  margin: 0 12rpx 0 0;
+  min-width: 128rpx;
+  padding: 0 22rpx;
+  transform: scale(1);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  vertical-align: top;
+  width: auto;
+}
+
+.realm-group::after {
+  border: 0;
+}
+
+.realm-group.current {
+  color: #14735f;
+}
+
+.realm-group.active {
+  background: rgba(27, 167, 132, 0.08);
+  box-shadow: inset 0 -4rpx 0 #1ba784;
+  color: #17352f;
+}
+
+.realm-list {
+  overflow: hidden;
+}
+
+.realm-item {
+  align-items: center;
+  border-top: 1rpx solid rgba(198, 215, 219, 0.72);
+  display: flex;
+  gap: 24rpx;
+  justify-content: space-between;
+  min-height: 98rpx;
+  padding: 20rpx 24rpx;
+}
+
+.realm-item:first-child {
+  border-top: 0;
+}
+
+.realm-item.active {
+  background: #eef7f2;
+  border-left: 6rpx solid #1ba784;
+  padding-left: 18rpx;
+}
+
+.realm-copy {
+  min-width: 0;
+}
+
+.realm-name {
+  color: #17352f;
+  font-size: 30rpx;
+  font-weight: 800;
+}
+
+.realm-need {
+  color: #5f7472;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6rpx;
+}
+
+.badge {
+  background: #1ba784;
+  border-radius: 999rpx;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  padding: 6rpx 14rpx;
+}
+
+.practice-card,
+.rare-summary {
+  padding: 28rpx;
+}
+
+.practice-top,
+.practice-meta,
+.rare-summary,
+.rare-item {
+  align-items: center;
+  display: flex;
+  gap: 18rpx;
+  justify-content: space-between;
+}
+
+.muted-label {
+  color: #5f7472;
+  font-size: 26rpx;
+}
+
+.practice-name {
+  color: #14735f;
+  font-size: 38rpx;
+  font-weight: 900;
+  line-height: 1.2;
+  margin-top: 8rpx;
+}
+
+.practice-day {
+  background: #eef7f2;
+  border-radius: 12rpx;
+  color: #1ba784;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  padding: 10rpx 16rpx;
+}
+
+.practice-meta {
+  color: #5f7472;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  margin-top: 22rpx;
+}
+
+.practice-extra {
+  align-items: center;
+  color: #5f7472;
+  display: flex;
+  font-size: 25rpx;
+  gap: 16rpx;
+  justify-content: space-between;
+  line-height: 1.35;
+  margin-top: 12rpx;
+}
+
+.practice-theme,
+.practice-small-cycle {
+  min-width: 0;
+}
+
+.practice-theme {
+  color: #14735f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practice-small-cycle {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-next {
+  color: #5f7472;
+  font-size: 25rpx;
+  line-height: 1.35;
+  margin-top: 8rpx;
+}
+
+.fragment-count {
+  color: #17352f;
+  font-size: 38rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  margin-top: 8rpx;
+}
+
+.rare-note {
+  color: #5f7472;
+  font-size: 26rpx;
+  line-height: 1.45;
+  max-width: 320rpx;
+  text-align: right;
+}
+
+.rare-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 18rpx;
+}
+
+.rare-item {
+  padding: 24rpx;
+}
+
+.rare-item.active {
+  border-color: rgba(27, 167, 132, 0.38);
+}
+
+.rare-main {
+  min-width: 0;
+}
+
+.rare-name {
+  color: #17352f;
+  font-size: 30rpx;
+  font-weight: 900;
+}
+
+.rare-sub {
+  color: #12886d;
+  font-size: 25rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  margin-top: 8rpx;
+}
+
+.rare-direction {
+  color: #5f7472;
+  font-size: 24rpx;
+  line-height: 1.35;
+  margin-top: 4rpx;
+}
+
+.mini-button {
+  align-items: center;
+  background: #eef7f2;
+  border-radius: 12rpx;
+  color: #5f7472;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 24rpx;
+  font-weight: 800;
+  height: 76rpx;
+  justify-content: center;
+  line-height: 76rpx;
+  padding: 0 18rpx;
+  transform: scale(1);
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.mini-button.selected {
+  background: #1ba784;
+  color: #ffffff;
+}
+
+.current-title-card {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding: 26rpx 28rpx;
+}
+
+.current-title-name {
+  color: #14735f;
+  font-size: 36rpx;
+  font-weight: 900;
+  line-height: 1.2;
+  margin-top: 8rpx;
+}
+
+.title-count {
+  color: #5f7472;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.title-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx 12rpx;
+}
+
+.title-chip {
+  align-items: center;
+  border: 1rpx solid rgba(198, 215, 219, 0.72);
+  border-radius: 999rpx;
+  display: inline-flex;
+  font-size: 25rpx;
+  font-weight: 800;
+  min-height: 68rpx;
+  justify-content: center;
+  line-height: 1.2;
+  min-width: 0;
+  padding: 0 22rpx;
+  transform: scale(1);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+  width: auto;
+}
+
+button.title-chip {
+  margin: 0;
+}
+
+.title-chip::after {
+  border: 0;
+}
+
+.title-chip.locked {
+  background: rgba(255, 255, 255, 0.44);
+  color: rgba(95, 116, 114, 0.42);
+}
+
+.title-chip.unlocked {
+  background: rgba(255, 254, 249, 0.88);
+  color: #14735f;
+}
+
+.title-chip.active {
+  background: rgba(27, 167, 132, 0.1);
+  border-color: rgba(27, 167, 132, 0.58);
+  color: #14735f;
+}
+
+@media screen and (max-width: 340px) {
+  .summary-top,
+  .practice-top,
+  .practice-meta,
+  .rare-summary,
+  .rare-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .qi {
+    max-width: 100%;
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .rare-note {
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .panel-tabs {
+    gap: 34rpx;
+  }
+
+  .panel-tab {
+    font-size: 26rpx;
+    min-width: 72rpx;
+  }
+
+  .realm-group {
+    font-size: 24rpx;
+    height: 68rpx;
+    line-height: 68rpx;
+    margin-right: 10rpx;
+    min-width: 116rpx;
+    padding: 0 18rpx;
+  }
+
+  .current-title-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14rpx;
+  }
+}
+

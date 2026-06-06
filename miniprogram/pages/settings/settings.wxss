@@ -1,0 +1,42 @@
+.settings-page {
+  padding-top: 30rpx;
+}
+
+.page-head {
+  margin-bottom: 24rpx;
+}
+
+.eyebrow {
+  color: #1ba784;
+  font-size: 26rpx;
+  font-weight: 800;
+}
+
+.page-title {
+  color: #17352f;
+  font-size: 48rpx;
+  font-weight: 900;
+  line-height: 1.18;
+  margin-top: 12rpx;
+}
+
+.info-block {
+  padding: 26rpx 28rpx;
+}
+
+.info-text {
+  color: #4f6865;
+  font-size: 30rpx;
+  line-height: 1.65;
+  margin-bottom: 18rpx;
+}
+
+.info-text:last-child {
+  margin-bottom: 0;
+}
+
+.settings-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}

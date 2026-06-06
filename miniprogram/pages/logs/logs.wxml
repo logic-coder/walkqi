@@ -1,0 +1,44 @@
+<view class="page logs-page">
+  <view class="page-head">
+    <view class="eyebrow">修行记录</view>
+    <view class="page-title">最近 7 天</view>
+  </view>
+
+  <view wx:if="{{cloudNotReady}}" class="empty">
+    请先配置云开发环境。
+  </view>
+
+  <view wx:elif="{{showLoadingLogs}}" class="empty">
+    正在读取修行记录...
+  </view>
+
+  <view wx:elif="{{showEmptyLogs}}" class="empty">
+    还没有修行记录。完成一次炼化后会显示在这里。
+  </view>
+
+  <view wx:if="{{hasLogs}}" class="log-list surface">
+    <view class="log-row" wx:for="{{logs}}" wx:key="_id">
+      <view class="log-trail">
+        <view class="log-trail-line"></view>
+        <view class="log-trail-dot"></view>
+      </view>
+      <view class="log-date">
+        <view class="date">{{item.displayDateLabel}}</view>
+        <view class="date-full">{{item.date}}</view>
+      </view>
+      <view class="log-main">
+        <view class="log-number">{{item.displayRawSteps}}<text> 步</text></view>
+        <view class="log-sub">共得 {{item.displayQiGained}} 缕</view>
+        <view class="log-breakdown">
+          <text>基础 {{item.displayBaseQi}}</text>
+          <text wx:if="{{item.hasRareBonusQi}}">功法 +{{item.rareBonusQi}}</text>
+          <text wx:if="{{item.hasNormalTechniqueRewardQi}}">七日 +{{item.normalTechniqueRewardQi}}</text>
+          <text wx:if="{{item.hasSmallCycleRewardQi}}">小周天 +{{item.smallCycleRewardQi}}</text>
+          <text wx:if="{{item.hasEncounterQi}}">奇遇 +{{item.encounterQi}}</text>
+        </view>
+        <view wx:if="{{item.hasEncounter}}" class="log-encounter">奇遇：{{item.encounterTitle}}</view>
+      </view>
+      <view class="realm">{{item.realm}}</view>
+    </view>
+  </view>
+</view>

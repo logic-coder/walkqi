@@ -1,0 +1,138 @@
+<view class="page home-page">
+  <view class="cultivation-hero">
+    <view class="hero-top">
+      <view>
+        <view class="eyebrow">今日修行</view>
+        <view class="headline">步数入炉，灵气归身</view>
+      </view>
+    </view>
+
+    <view class="hero-main">
+      <view class="steps-main">
+        <view class="metric-label">今日步数</view>
+        <view class="steps-value">{{validStepsDisplay}}</view>
+      </view>
+      <view class="qi-seal" bindtap="tapQiSeal" hover-class="qi-seal--pressed" role="button" aria-label="查看今日心诀">
+        <text class="qi-seal__value">{{qiGainedDisplay}}</text>
+        <text class="qi-seal__label">今日炼化</text>
+      </view>
+    </view>
+    <view class="title-strip">
+      <text class="title-strip-label">{{titleStripLabel}}</text>
+      <text class="title-strip-value">{{titleStripText}}</text>
+    </view>
+  </view>
+
+  <view class="quick-stats">
+    <view class="quick-item">
+      <view class="quick-label">连续修行</view>
+      <view class="quick-value">{{streakDaysDisplay}}<text> 天</text></view>
+    </view>
+    <view class="quick-item">
+      <view class="quick-label">累计灵气</view>
+      <view class="quick-value">{{totalQiDisplay}}<text> 缕</text></view>
+    </view>
+    <view class="quick-item">
+      <view class="quick-label">最高连续</view>
+      <view class="quick-value">{{maxStreakDaysDisplay}}<text> 天</text></view>
+    </view>
+  </view>
+
+  <view wx:if="{{showAutoSyncTip}}" class="auto-sync-tip surface" bindtap="goShare" hover-class="soft-press">
+    <view>
+      <view class="auto-sync-label">今日亮点</view>
+      <view class="auto-sync-title">{{syncResultHighlight.title}}</view>
+    </view>
+    <view class="auto-sync-action">分享</view>
+  </view>
+
+  <view wx:if="{{showSyncResultPanel}}" class="sync-result-card surface">
+    <view class="sync-result-head">
+      <view>
+        <view class="sync-result-label">本次炼化</view>
+        <view class="sync-result-title">{{syncResultHighlight.title}}</view>
+      </view>
+      <button class="sync-result-close" hover-class="soft-press" bindtap="dismissSyncResult">×</button>
+    </view>
+    <view class="sync-result-subtitle">{{syncResultHighlight.subtitle}}</view>
+    <view class="sync-result-metrics">
+      <view class="sync-result-metric">
+        <view class="sync-result-metric-label">今日步数</view>
+        <view class="sync-result-metric-value">{{syncResultHighlight.metrics.rawStepsDisplay}}</view>
+      </view>
+      <view class="sync-result-metric">
+        <view class="sync-result-metric-label">获得灵气</view>
+        <view class="sync-result-metric-value">{{syncResultHighlight.metrics.deltaQiDisplay}}</view>
+      </view>
+      <view class="sync-result-metric">
+        <view class="sync-result-metric-label">连续修行</view>
+        <view class="sync-result-metric-value">{{syncResultHighlight.metrics.streakDaysDisplay}} 天</view>
+      </view>
+    </view>
+    <button class="sync-result-share" hover-class="soft-press" bindtap="goShare">分享今日亮点</button>
+  </view>
+
+  <view class="technique-panel surface">
+    <view class="technique-head">
+      <view>
+        <view class="realm-label">当前功法</view>
+        <view class="technique-name">{{techniqueName}}</view>
+      </view>
+      <view class="technique-day">{{techniqueProgressText}}</view>
+    </view>
+    <view class="breath-dots">
+      <view wx:for="{{breathDots}}" wx:key="day" class="{{item.className}}"></view>
+    </view>
+    <view class="technique-theme-row">
+      <text class="technique-theme-text">{{techniqueTheme}}</text>
+    </view>
+  </view>
+
+  <view class="realm-panel surface">
+    <view class="realm-row">
+      <view>
+        <view class="realm-label">当前境界</view>
+        <view class="realm-name">{{currentRealm}}</view>
+      </view>
+      <view class="total-qi">{{totalQiDisplay}} 灵气</view>
+    </view>
+    <view class="progress-track">
+      <view class="progress-fill" style="width: {{progressPercent}}%;"></view>
+    </view>
+    <view class="progress-meta">
+      <text>下一境界：{{nextRealmName}}</text>
+      <text wx:if="{{hasRemainingQi}}">还需 {{remainingQiDisplay}} 灵气</text>
+    </view>
+  </view>
+
+  <view wx:if="{{hasEncounter}}" class="encounter-card surface">
+    <view class="encounter-summary">
+      <view>
+        <view class="encounter-label">今日奇遇</view>
+        <view class="encounter-title">{{encounterTitle}}</view>
+      </view>
+      <view class="encounter-qi">奇遇 +{{encounterQi}} 灵气</view>
+    </view>
+    <view class="encounter-gains">
+      <text wx:if="{{hasFragmentsGained}}">残页 +{{fragmentsGained}}</text>
+      <text wx:if="{{hasSynthesizedRareTechnique}}">已参悟 {{synthesizedRareTechniqueName}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{hasLimitTip}}" class="limit-tip">{{limitTip}}</view>
+
+  <view class="{{actionZoneClass}}">
+    <view class="actions bottom-actions">
+      <button class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">
+        同步步数并炼化
+      </button>
+      <button class="secondary-button" hover-class="soft-press" disabled="{{loading}}" bindtap="goShare">
+        生成今日步数卡
+      </button>
+    </view>
+  </view>
+
+  <view wx:if="{{cloudNotReady}}" class="setup-tip">
+    云开发环境尚未配置。请完成环境 ID 配置后，再使用真机预览。
+  </view>
+</view>

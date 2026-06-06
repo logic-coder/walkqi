@@ -1,0 +1,25 @@
+<view class="page settings-page">
+  <view class="page-head">
+    <view class="eyebrow">设置</view>
+    <view class="page-title">隐私与数据</view>
+  </view>
+
+  <view class="section-title">隐私说明</view>
+  <view class="info-block surface">
+    <view class="info-text">本小程序获取微信运动步数，仅用于计算每日修行进度。</view>
+    <view class="info-text">本小程序不用于健康诊断，不提供医疗、投资或收益承诺。</view>
+    <view class="info-text">本小程序不向第三方出售个人数据。</view>
+  </view>
+
+  <view class="section-title">微信运动授权说明</view>
+  <view class="info-block surface">
+    <view class="info-text">点击“同步步数并炼化”时，会请求微信运动授权。</view>
+    <view class="info-text">拒绝授权后，将无法把今日步数转化为修行进度。</view>
+  </view>
+
+  <view class="section-title">数据操作</view>
+  <view class="settings-actions">
+    <button class="secondary-button" hover-class="soft-press" bindtap="clearLocalData">清除本地数据</button>
+    <button class="secondary-button" hover-class="soft-press" open-type="feedback">反馈入口</button>
+  </view>
+</view>

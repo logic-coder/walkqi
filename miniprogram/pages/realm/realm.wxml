@@ -1,0 +1,107 @@
+<view class="page realm-page">
+  <view class="realm-summary surface">
+    <view class="summary-top">
+      <view>
+        <view class="eyebrow">境界</view>
+        <view class="current">{{currentRealm}}</view>
+      </view>
+      <view class="qi">{{totalQiDisplay}} 灵气</view>
+    </view>
+    <view class="progress-track">
+      <view class="progress-fill" style="width: {{progressPercent}}%;"></view>
+    </view>
+    <view class="next">下一境界：{{nextRealmName}}<text wx:if="{{hasRemainingQi}}">，还需 {{remainingQiDisplay}} 灵气</text></view>
+  </view>
+
+  <view class="panel-tabs">
+    <view class="{{item.className}}" wx:for="{{panelTabs}}" wx:key="id" hover-class="soft-press" hover-stay-time="80" data-panel="{{item.id}}" bindtap="switchPanel">
+      {{item.text}}
+    </view>
+  </view>
+
+  <view wx:if="{{showRealmPanel}}">
+    <view class="section-title">长期境界</view>
+    <scroll-view scroll-x class="realm-group-scroll" scroll-into-view="{{realmGroupScrollIntoView}}" scroll-with-animation show-scrollbar="{{false}}">
+      <view class="realm-groups">
+        <button id="{{item.viewId}}" class="{{item.className}}" wx:for="{{realmGroups}}" wx:key="name" hover-class="soft-press" data-group="{{item.name}}" data-view-id="{{item.viewId}}" bindtap="switchRealmGroup">
+          {{item.name}}
+        </button>
+      </view>
+    </scroll-view>
+
+    <view class="realm-list surface">
+      <view class="{{item.className}}" wx:for="{{activeRealmItems}}" wx:key="name">
+        <view class="realm-copy">
+          <view class="realm-name">{{item.name}}</view>
+          <view class="realm-need">{{item.displayMinQi}} 灵气起 · {{item.estimateText}}</view>
+        </view>
+        <view wx:if="{{item.current}}" class="badge">当前</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showTechniquePanel}}">
+    <view class="section-title">当前功法</view>
+    <view class="practice-card surface">
+      <view class="practice-top">
+        <view>
+          <view class="muted-label">七日修行</view>
+          <view class="practice-name">{{currentTechnique.name}}</view>
+        </view>
+        <view class="practice-day">{{currentTechniqueText}}</view>
+      </view>
+      <view class="practice-meta">
+        <text>已修成功法 {{completedNormalTechniqueCount}} 门</text>
+        <text>已修 {{techniqueCycleCount}} 轮</text>
+      </view>
+      <view class="practice-extra">
+        <text class="practice-theme">{{currentTechnique.theme}}</text>
+        <text class="practice-small-cycle">{{smallCycleProgressText}}</text>
+      </view>
+      <view class="practice-next">下一门：{{nextNormalTechniqueName}}</view>
+    </view>
+
+    <view class="section-title">稀缺功法</view>
+    <view class="rare-summary surface">
+      <view>
+        <view class="muted-label">功法残页</view>
+        <view class="fragment-count">{{rareTechniqueFragments}} / {{rareTechniqueFragmentTarget}}</view>
+      </view>
+      <view class="rare-note">集齐所需残页后自动参悟下一本</view>
+    </view>
+    <view class="rare-list">
+      <view class="{{item.className}}" wx:for="{{rareTechniqueViews}}" wx:key="id">
+        <view class="rare-main">
+          <view class="rare-name">{{item.name}}</view>
+          <view class="rare-sub">炼化加成 {{item.bonusPercent}}%</view>
+          <view class="rare-direction">{{item.direction}}</view>
+        </view>
+        <button class="{{item.buttonClassName}}" hover-class="soft-press" disabled="{{item.buttonDisabled}}" data-id="{{item.id}}" bindtap="switchRareTechnique">
+          {{item.actionText}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showTitlesPanel}}">
+    <view class="current-title-card surface">
+      <view>
+        <view class="muted-label">当前称号</view>
+        <view class="current-title-name">{{activeTitleName}}</view>
+      </view>
+      <view class="title-count">{{unlockedTitleCount}} / {{titleTotalCount}}</view>
+    </view>
+
+    <view class="section-title">称号收集</view>
+    <view class="title-cloud">
+      <block wx:for="{{titleViews}}" wx:key="id">
+        <button wx:if="{{item.unlocked}}" class="{{item.className}}" hover-class="soft-press" disabled="{{item.disabled}}" data-id="{{item.id}}" bindtap="switchTitle">
+          {{item.name}}
+        </button>
+        <view wx:else class="{{item.className}}">
+          {{item.name}}
+        </view>
+      </block>
+    </view>
+  </view>
+</view>

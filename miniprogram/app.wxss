@@ -1,0 +1,114 @@
+page {
+  background-color: #eef7f2;
+  color: #17352f;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+}
+
+view,
+text,
+button,
+input {
+  box-sizing: border-box;
+}
+
+button {
+  background: initial;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+button::after {
+  border: none;
+}
+
+.page {
+  min-height: 100vh;
+  margin: 0 auto;
+  max-width: 860rpx;
+  padding: 28rpx 28rpx 120rpx;
+  width: 100%;
+}
+
+.primary-button,
+.secondary-button {
+  align-items: center;
+  border: 2rpx solid transparent;
+  border-radius: 16rpx;
+  display: flex;
+  font-size: 30rpx;
+  font-weight: 700;
+  height: 96rpx;
+  justify-content: center;
+  line-height: 96rpx;
+  min-width: 0;
+  transform: scale(1);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  width: 100%;
+}
+
+.primary-button {
+  background: #1ba784;
+  box-shadow: 0 14rpx 28rpx rgba(27, 167, 132, 0.22);
+  color: #ffffff;
+}
+
+.secondary-button {
+  background: #fffef9;
+  border-color: rgba(27, 167, 132, 0.24);
+  box-shadow: 0 10rpx 22rpx rgba(34, 92, 84, 0.08);
+  color: #14876d;
+}
+
+.primary-button[disabled],
+.secondary-button[disabled] {
+  opacity: 0.55;
+}
+
+.soft-press {
+  transform: scale(0.96);
+}
+
+.section-title {
+  color: #17352f;
+  font-size: 32rpx;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin: 38rpx 0 18rpx;
+}
+
+.empty {
+  color: #5f7472;
+  line-height: 1.6;
+  padding: 64rpx 32rpx;
+  text-align: center;
+}
+
+.surface {
+  background: #fffef9;
+  border: 1rpx solid rgba(198, 215, 219, 0.72);
+  border-radius: 16rpx;
+  box-shadow: 0 16rpx 34rpx rgba(34, 92, 84, 0.08);
+}
+
+@media screen and (max-width: 390px) {
+  .page {
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+    padding-bottom: 112rpx;
+  }
+
+  .primary-button,
+  .secondary-button {
+    font-size: 28rpx;
+  }
+}
+
+@media screen and (min-width: 430px) {
+  .page {
+    max-width: 900rpx;
+    padding-left: 32rpx;
+    padding-right: 32rpx;
+  }
+}

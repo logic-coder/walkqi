@@ -1,0 +1,100 @@
+const RECENT_LOGS_CACHE_KEY = "recentLogsSnapshot";
+const { formatFriendlyNumber } = require("../../utils/cultivation");
+
+function todayKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function buildLogViews(items = []) {
+  return items.map((item) => ({
+    ...item,
+    displayDateLabel: item.dateLabel || item.date,
+    displayRawSteps: formatFriendlyNumber(item.rawSteps),
+    displayQiGained: formatFriendlyNumber(item.qiGained),
+    displayBaseQi: formatFriendlyNumber(Number(item.baseQi) || Number(item.qiGained) || 0),
+    hasRareBonusQi: Number(item.rareBonusQi) > 0,
+    hasNormalTechniqueRewardQi: Number(item.normalTechniqueRewardQi) > 0,
+    hasSmallCycleRewardQi: Number(item.smallCycleRewardQi) > 0,
+    hasEncounterQi: Number(item.encounterQi) > 0,
+    hasEncounter: Boolean(item.encounter),
+    encounterTitle: item.encounter ? item.encounter.title : "",
+  }));
+}
+
+Page({
+  data: {
+    cloudReady: false,
+    cloudNotReady: true,
+    loading: false,
+    logs: [],
+    hasLogs: false,
+    showLoadingLogs: false,
+    showEmptyLogs: false,
+  },
+
+  onShow() {
+    this.checkCloudReady();
+    this.restoreCachedLogs();
+    if (this.data.cloudReady) {
+      this.loadLogs();
+    }
+  },
+
+  checkCloudReady() {
+    const app = getApp();
+    const cloudReady = Boolean(wx.cloud && app.globalData.env);
+    this.setData({ cloudReady, cloudNotReady: !cloudReady });
+    return cloudReady;
+  },
+
+  async loadLogs() {
+    this.setData({ loading: true, showLoadingLogs: !this.data.hasLogs });
+    try {
+      const resp = await wx.cloud.callFunction({
+        name: "getRecentLogs",
+        data: {
+          days: 7,
+        },
+      });
+      const result = resp.result || {};
+      if (!result.success) {
+        throw new Error(result.errMsg || "读取失败");
+      }
+      this.applyLogs(result.data || []);
+    } catch (err) {
+      wx.showToast({
+        title: "读取记录失败",
+        icon: "none",
+      });
+      console.error(err);
+    } finally {
+      this.setData({ loading: false, showLoadingLogs: false });
+    }
+  },
+
+  applyLogs(items) {
+    const logs = buildLogViews(items);
+    const viewData = {
+      logs,
+      hasLogs: logs.length > 0,
+      showLoadingLogs: false,
+      showEmptyLogs: logs.length === 0,
+    };
+    this.setData(viewData);
+    this.cacheLogs(viewData);
+  },
+
+  restoreCachedLogs() {
+    const snapshot = wx.getStorageSync(RECENT_LOGS_CACHE_KEY);
+    if (!snapshot || snapshot.date !== todayKey() || !snapshot.data) return;
+    this.setData(snapshot.data);
+  },
+
+  cacheLogs(viewData) {
+    wx.setStorageSync(RECENT_LOGS_CACHE_KEY, {
+      date: todayKey(),
+      data: viewData,
+    });
+  },
+});

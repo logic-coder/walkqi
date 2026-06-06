@@ -1,0 +1,56 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/logs/logs",
+    "pages/realm/realm",
+    "pages/share/share",
+    "pages/settings/settings"
+  ],
+  "window": {
+    "backgroundColor": "#EEF7F2",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#EEF7F2",
+    "navigationBarTitleText": "走路涨修为",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#5F7472",
+    "selectedColor": "#1BA784",
+    "backgroundColor": "#FFFEF9",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/icons/home.png",
+        "selectedIconPath": "images/icons/home-active.png"
+      },
+      {
+        "pagePath": "pages/logs/logs",
+        "text": "记录",
+        "iconPath": "images/icons/logs.png",
+        "selectedIconPath": "images/icons/logs-active.png"
+      },
+      {
+        "pagePath": "pages/realm/realm",
+        "text": "境界",
+        "iconPath": "images/icons/realm.png",
+        "selectedIconPath": "images/icons/realm-active.png"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置",
+        "iconPath": "images/icons/settings.png",
+        "selectedIconPath": "images/icons/settings-active.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.werun": {
+      "desc": "用于读取微信运动步数，转化为修为"
+    }
+  }
+}

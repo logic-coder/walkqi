@@ -1,0 +1,30 @@
+# 本地分析/构建产物
+graphify-out/
+
+# 本地配置
+.codex/
+project.private.config.json
+
+# 依赖
+node_modules/
+*/node_modules/
+
+# 云函数本地安装依赖（云函数用 package.json 管理，不提交 node_modules）
+cloudfunctions/*/node_modules/
+
+# 日志
+*.log
+npm-debug.log*
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 微信开发者工具本地配置
+project.private.config.json
