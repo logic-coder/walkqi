@@ -131,11 +131,11 @@ test("realm page uses segmented panels and grouped realm tabs to avoid an overlo
   assert.doesNotMatch(wxml, /activePanel ===/);
   assert.match(wxml, /realmGroups/);
   assert.match(wxml, /activeRealmItems/);
-  assert.match(wxml, /titleTotalCount/);
+  assert.match(wxml, /titleWallHeader\.totalCount/);
   assert.doesNotMatch(wxml, /titles\.length/);
   assert.match(wxml, /scroll-view[^>]*realm-group-scroll/);
   assert.match(wxml, /scroll-into-view="\{\{realmGroupScrollIntoView\}\}"/);
-  assert.match(wxml, /title-cloud/);
+  assert.match(wxml, /title-wall/);
   assert.match(wxml, /current-title-card/);
   assert.doesNotMatch(wxml, /title-grid/);
   assert.doesNotMatch(wxss, /\.title-grid/);

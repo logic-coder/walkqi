@@ -1,4 +1,5 @@
 <view class="page realm-page">
+  <!-- 境界摘要卡片 -->
   <view class="realm-summary surface">
     <view class="summary-top">
       <view>
@@ -13,12 +14,14 @@
     <view class="next">下一境界：{{nextRealmName}}<text wx:if="{{hasRemainingQi}}">，还需 {{remainingQiDisplay}} 灵气</text></view>
   </view>
 
+  <!-- 面板切换 Tabs -->
   <view class="panel-tabs">
     <view class="{{item.className}}" wx:for="{{panelTabs}}" wx:key="id" hover-class="soft-press" hover-stay-time="80" data-panel="{{item.id}}" bindtap="switchPanel">
       {{item.text}}
     </view>
   </view>
 
+  <!-- ===== 境界面板 ===== -->
   <view wx:if="{{showRealmPanel}}">
     <view class="section-title">长期境界</view>
     <scroll-view scroll-x class="realm-group-scroll" scroll-into-view="{{realmGroupScrollIntoView}}" scroll-with-animation show-scrollbar="{{false}}">
@@ -40,7 +43,9 @@
     </view>
   </view>
 
+  <!-- ===== 功法面板 ===== -->
   <view wx:if="{{showTechniquePanel}}">
+    <!-- 当前功法卡片 -->
     <view class="section-title">当前功法</view>
     <view class="practice-card surface">
       <view class="practice-top">
@@ -61,7 +66,20 @@
       <view class="practice-next">下一门：{{nextNormalTechniqueName}}</view>
     </view>
 
-    <view class="section-title">稀缺功法</view>
+    <!-- 普通功法书卷列表 -->
+    <view class="section-title">功法书卷</view>
+    <view class="scroll-list">
+      <view class="{{item.className}}" wx:for="{{normalTechniqueScrolls}}" wx:key="id">
+        <view class="scroll-header">
+          <view class="scroll-name">{{item.name}}</view>
+          <view class="scroll-status {{item.status}}">{{item.progressText}}</view>
+        </view>
+        <view wx:if="{{item.showInsight}}" class="scroll-insight">{{item.insight}}</view>
+      </view>
+    </view>
+
+    <!-- 稀有功法秘卷区域 -->
+    <view class="section-title">秘卷收藏</view>
     <view class="rare-summary surface">
       <view>
         <view class="muted-label">功法残页</view>
@@ -69,13 +87,19 @@
       </view>
       <view class="rare-note">集齐所需残页后自动参悟下一本</view>
     </view>
-    <view class="rare-list">
-      <view class="{{item.className}}" wx:for="{{rareTechniqueViews}}" wx:key="id">
-        <view class="rare-main">
-          <view class="rare-name">{{item.name}}</view>
-          <view class="rare-sub">炼化加成 {{item.bonusPercent}}%</view>
-          <view class="rare-direction">{{item.direction}}</view>
+    <view class="secret-scroll-list">
+      <view class="{{item.className}}" wx:for="{{rareSecretScrolls}}" wx:key="id">
+        <view class="secret-corner">秘卷</view>
+        <view class="scroll-top">
+          <view class="scroll-name">{{item.name}}</view>
+          <view class="scroll-status-label">{{item.statusLabel}}</view>
         </view>
+        <view class="scroll-meta">
+          <text class="scroll-direction">{{item.direction}}</text>
+          <text class="scroll-bonus">炼化加成 {{item.bonusPercent}}%</text>
+        </view>
+        <view wx:if="{{item.showInsight}}" class="scroll-insight">{{item.insight}}</view>
+        <view wx:if="{{item.showFragmentProgress}}" class="scroll-fragment">{{item.fragmentText}}</view>
         <button class="{{item.buttonClassName}}" hover-class="soft-press" disabled="{{item.buttonDisabled}}" data-id="{{item.id}}" bindtap="switchRareTechnique">
           {{item.actionText}}
         </button>
@@ -83,23 +107,28 @@
     </view>
   </view>
 
+  <!-- ===== 称号面板 ===== -->
   <view wx:if="{{showTitlesPanel}}">
+    <!-- 当前印记卡片 -->
     <view class="current-title-card surface">
       <view>
-        <view class="muted-label">当前称号</view>
-        <view class="current-title-name">{{activeTitleName}}</view>
+        <view class="muted-label">当前印记</view>
+        <view class="current-title-name">{{titleWallHeader.activeTitleName}}</view>
+        <view class="current-title-desc">{{titleWallHeader.description}}</view>
       </view>
-      <view class="title-count">{{unlockedTitleCount}} / {{titleTotalCount}}</view>
+      <view class="title-count">{{titleWallHeader.unlockedCount}} / {{titleWallHeader.totalCount}}</view>
     </view>
 
-    <view class="section-title">称号收集</view>
-    <view class="title-cloud">
-      <block wx:for="{{titleViews}}" wx:key="id">
+    <!-- 称号墙徽章 -->
+    <view class="section-title">印记墙</view>
+    <view class="title-wall">
+      <block wx:for="{{titleWallBadges}}" wx:key="id">
         <button wx:if="{{item.unlocked}}" class="{{item.className}}" hover-class="soft-press" disabled="{{item.disabled}}" data-id="{{item.id}}" bindtap="switchTitle">
-          {{item.name}}
+          <view class="badge-name">{{item.name}}</view>
+          <view wx:if="{{item.active}}" class="badge-active-mark">佩戴中</view>
         </button>
         <view wx:else class="{{item.className}}">
-          {{item.name}}
+          <view class="badge-name">{{item.name}}</view>
         </view>
       </block>
     </view>

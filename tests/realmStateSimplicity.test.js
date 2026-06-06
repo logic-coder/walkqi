@@ -16,12 +16,24 @@ test("realm page state only keeps fields used by the grouped layout", () => {
   assert.doesNotMatch(realmJs, /rareTechniques:\s*RARE_TECHNIQUES/);
   assert.doesNotMatch(realmJs, /realms:\s*REALMS/);
   assert.doesNotMatch(realmJs, /ariaSelected/);
-  assert.match(realmJs, /titleTotalCount:\s*TITLES\.length/);
-  assert.match(realmWxml, /\{\{titleTotalCount\}\}/);
+  // 称号墙使用 titleWallHeader.totalCount 替代旧 titleTotalCount
+  assert.doesNotMatch(realmJs, /titleTotalCount:\s*TITLES\.length/);
+  assert.match(realmJs, /titleWallHeader:\s*buildTitleWallHeader\(null,\s*\[\]\)/);
+  assert.match(realmJs, /const totalCount = TITLES\.length/);
+  assert.match(realmWxml, /\{\{titleWallHeader\.totalCount\}\}/);
+  assert.doesNotMatch(realmWxml, /\{\{titleTotalCount\}\}/);
   assert.doesNotMatch(realmWxml, /titles\.length/);
   assert.match(realmJs, /function buildPanelVisibility/);
   assert.match(realmJs, /showRealmPanel/);
   assert.match(realmJs, /showTechniquePanel/);
   assert.match(realmJs, /showTitlesPanel/);
   assert.doesNotMatch(realmWxml, /activePanel ===/);
+});
+
+test("realm technique collection avoids repeated locked copy and misleading rare fragment progress", () => {
+  assert.doesNotMatch(realmWxml, /wx:if="\{\{item\.isLocked\}\}" class="scroll-hint">\{\{item\.progressText\}\}/);
+  assert.match(realmJs, /nextRareTechniqueId/);
+  assert.match(realmJs, /showFragmentProgress/);
+  assert.doesNotMatch(realmJs, /else statusLabel = fragmentText/);
+  assert.match(realmWxml, /wx:if="\{\{item\.showFragmentProgress\}\}"/);
 });

@@ -1,4 +1,5 @@
 const { REALMS, NORMAL_TECHNIQUES, RARE_TECHNIQUES, TITLES, formatFriendlyNumber, getRealmGroup, getRealmProgress, getRareTechniqueFragmentTarget } = require("../../utils/cultivation");
+const { TITLE_DESCRIPTIONS, NORMAL_TECHNIQUE_INSIGHTS, RARE_TECHNIQUE_INSIGHTS, NORMAL_TECHNIQUE_LOCKED_HINT, RARE_FRAGMENT_TEMPLATE } = require("../../utils/displayText");
 
 const AVG_DAILY_QI = 7000;
 const REALM_PROFILE_CACHE_KEY = "realmProfileSnapshot";
@@ -54,16 +55,111 @@ function buildRealmItems(activeGroup, currentRealm) {
     }));
 }
 
-function buildTitleViews(unlockedTitleIds, activeTitleId) {
+function buildTitleWallHeader(activeTitle, unlockedTitleIds) {
+  const unlockedCount = Array.isArray(unlockedTitleIds) ? unlockedTitleIds.length : 0;
+  const totalCount = TITLES.length;
+  const description = activeTitle
+    ? (TITLE_DESCRIPTIONS[activeTitle.id] || "步履有恒，灵息渐稳")
+    : "尚无佩戴称号";
+  return {
+    activeTitleName: activeTitle ? activeTitle.name : "未获称号",
+    unlockedCount,
+    totalCount,
+    description,
+  };
+}
+
+function buildTitleWallBadges(unlockedTitleIds, activeTitleId) {
   return TITLES.map((item) => {
     const unlocked = unlockedTitleIds.includes(item.id);
     const active = activeTitleId === item.id;
     return {
-      ...item,
+      id: item.id,
+      name: item.name,
       unlocked,
       active,
-      className: active ? "title-chip active" : (unlocked ? "title-chip unlocked" : "title-chip locked"),
+      className: active
+        ? "title-badge active"
+        : (unlocked ? "title-badge unlocked" : "title-badge locked"),
       disabled: !unlocked || active,
+    };
+  });
+}
+
+function buildNormalTechniqueScrolls(completedNormalTechniqueIds, currentTechnique) {
+  const completedSet = new Set(Array.isArray(completedNormalTechniqueIds) ? completedNormalTechniqueIds : []);
+  const currentId = currentTechnique && currentTechnique.id;
+  const currentDay = currentTechnique ? Number(currentTechnique.day) || 0 : 0;
+  const isCurrentCompleted = currentTechnique ? Boolean(currentTechnique.completed) : false;
+
+  return NORMAL_TECHNIQUES.map((item) => {
+    const completed = completedSet.has(item.id);
+    const isCurrent = item.id === currentId;
+    let status = "locked";
+    if (isCurrent) status = isCurrentCompleted ? "completed" : "current";
+    else if (completed) status = "completed";
+
+    const insight = completed ? (NORMAL_TECHNIQUE_INSIGHTS[item.id] || "") : "";
+
+    let progressText = "";
+    if (isCurrent && !isCurrentCompleted) {
+      progressText = `第 ${currentDay}/7 日`;
+    } else if (completed) {
+      progressText = "已参悟";
+    } else {
+      progressText = NORMAL_TECHNIQUE_LOCKED_HINT;
+    }
+
+    return {
+      id: item.id,
+      name: item.name,
+      status,
+      insight,
+      progressText,
+      showInsight: completed,
+      className: status === "current"
+        ? "scroll-card current"
+        : (status === "completed" ? "scroll-card completed" : "scroll-card locked"),
+    };
+  });
+}
+
+function buildRareSecretScrolls(ownedRareTechniqueIds, activeRareTechniqueId, rareTechniqueFragments, rareTechniqueFragmentTarget) {
+  const ownedSet = new Set(Array.isArray(ownedRareTechniqueIds) ? ownedRareTechniqueIds : []);
+  const nextRareTechnique = RARE_TECHNIQUES.find((item) => !ownedSet.has(item.id));
+  const nextRareTechniqueId = nextRareTechnique ? nextRareTechnique.id : "";
+
+  return RARE_TECHNIQUES.map((item) => {
+    const owned = ownedSet.has(item.id);
+    const active = activeRareTechniqueId === item.id;
+    const showFragmentProgress = !owned && item.id === nextRareTechniqueId;
+    const fragmentText = showFragmentProgress
+      ? RARE_FRAGMENT_TEMPLATE.replace("{current}", String(rareTechniqueFragments)).replace("{target}", String(rareTechniqueFragmentTarget))
+      : "";
+
+    const insight = owned ? (RARE_TECHNIQUE_INSIGHTS[item.id] || "") : "";
+
+    let statusLabel = "";
+    if (active) statusLabel = "当前参悟";
+    else if (owned) statusLabel = "已得秘卷";
+    else statusLabel = showFragmentProgress ? "待集残卷" : "尚未显现";
+
+    return {
+      id: item.id,
+      name: item.name,
+      direction: item.direction || "",
+      bonusPercent: Math.round((item.bonusRate || 0) * 100),
+      insight,
+      showInsight: owned,
+      statusLabel,
+      fragmentText,
+      showFragmentProgress,
+      className: active
+        ? "secret-scroll active"
+        : (owned ? "secret-scroll owned" : "secret-scroll locked"),
+      buttonClassName: active ? "mini-button selected" : "mini-button",
+      buttonDisabled: !owned,
+      actionText: active ? "已激活" : (owned ? "激活" : "未参悟"),
     };
   });
 }
@@ -88,51 +184,48 @@ Page({
     activeRealmGroup: "炼气",
     currentRealmGroup: "炼气",
     activeRealmItems: buildRealmItems("炼气", "炼气一层"),
-    titleTotalCount: TITLES.length,
-    rareTechniqueViews: [],
-    titleViews: [],
+
+    // 称号墙
+    titleWallHeader: buildTitleWallHeader(null, []),
+    titleWallBadges: [],
+
+    // 普通功法
+    normalTechniqueScrolls: [],
     currentTechnique: { id: "buxu_yinqi", name: "步虚引气诀", day: 0, completed: false },
     currentTechniqueText: "尚未开始",
     smallCycleProgressText: "小周天 0/7 门",
     nextNormalTechniqueName: "步虚引气诀",
     techniqueCycleCount: 0,
     completedNormalTechniqueCount: 0,
-    completedNormalTechniqueIds: [],
+
+    // 稀有功法
+    rareSecretScrolls: [],
     rareTechniqueFragments: 0,
     rareTechniqueFragmentTarget: 5,
     ownedRareTechniqueIds: [],
     activeRareTechniqueId: "",
+
     unlockedTitleIds: [],
-    unlockedTitleCount: 0,
     activeTitleId: "",
-    activeTitleName: "未获称号",
   },
 
   onLoad() {
     const currentRealmGroup = getRealmGroup(this.data.currentRealm) || REALMS[0].group;
+    const titleWallHeader = buildTitleWallHeader(null, []);
+    const titleWallBadges = buildTitleWallBadges([], "");
+    const normalTechniqueScrolls = buildNormalTechniqueScrolls([], this.data.currentTechnique);
+    const rareSecretScrolls = buildRareSecretScrolls([], "", 0, 5);
+
     this.setData({
       currentRealmGroup,
       activeRealmGroup: currentRealmGroup,
       realmGroups: buildRealmGroups(currentRealmGroup, currentRealmGroup),
       realmGroupScrollIntoView: findRealmGroupViewId(currentRealmGroup),
       activeRealmItems: buildRealmItems(currentRealmGroup, this.data.currentRealm),
-      rareTechniqueViews: RARE_TECHNIQUES.map((item) => ({
-        ...item,
-        owned: false,
-        active: false,
-        bonusPercent: Math.round(item.bonusRate * 100),
-        className: "rare-item surface",
-        buttonClassName: "mini-button",
-        buttonDisabled: true,
-        actionText: "未参悟",
-      })),
-      titleViews: TITLES.map((item) => ({
-        ...item,
-        unlocked: false,
-        active: false,
-        className: "title-chip locked",
-        disabled: true,
-      })),
+      titleWallHeader,
+      titleWallBadges,
+      normalTechniqueScrolls,
+      rareSecretScrolls,
     });
     this.restoreCachedProfile();
   },
@@ -188,6 +281,23 @@ Page({
     const activeRealmGroup = this.data.activeRealmGroup || currentRealmGroup;
     const activePanel = this.data.activePanel || "realm";
 
+    const titleWallHeader = buildTitleWallHeader(activeTitle, unlockedTitleIds);
+    const titleWallBadges = buildTitleWallBadges(unlockedTitleIds, activeTitleId);
+
+    const normalTechniqueScrolls = buildNormalTechniqueScrolls(
+      profile.completedNormalTechniqueIds || [],
+      currentTechnique
+    );
+
+    const rareFragments = Number(profile.rareTechniqueFragments) || 0;
+    const rareFragmentTarget = Number(profile.rareTechniqueFragmentTarget) || getRareTechniqueFragmentTarget(ownedRareTechniqueIds);
+    const rareSecretScrolls = buildRareSecretScrolls(
+      ownedRareTechniqueIds,
+      activeRareTechniqueId,
+      rareFragments,
+      rareFragmentTarget
+    );
+
     return {
       totalQi,
       totalQiDisplay: formatFriendlyNumber(totalQi),
@@ -203,32 +313,23 @@ Page({
       realmGroups: buildRealmGroups(activeRealmGroup, currentRealmGroup),
       realmGroupScrollIntoView: findRealmGroupViewId(activeRealmGroup),
       activeRealmItems: buildRealmItems(activeRealmGroup, currentRealm),
+
+      titleWallHeader,
+      titleWallBadges,
+      normalTechniqueScrolls,
       currentTechnique,
       currentTechniqueText: currentTechnique.completed ? "已修成" : `第 ${Number(currentTechnique.day) || 0}/7 日`,
       smallCycleProgressText: profile.smallCycleProgressText || `小周天 ${Number(profile.smallCycleProgress) || 0}/7 门`,
       nextNormalTechniqueName: profile.nextNormalTechnique ? profile.nextNormalTechnique.name : "步虚引气诀",
       techniqueCycleCount: Number(profile.techniqueCycleCount) || 0,
-      completedNormalTechniqueIds: profile.completedNormalTechniqueIds || [],
       completedNormalTechniqueCount: (profile.completedNormalTechniqueIds || []).length,
-      rareTechniqueFragments: Number(profile.rareTechniqueFragments) || 0,
-      rareTechniqueFragmentTarget: Number(profile.rareTechniqueFragmentTarget) || getRareTechniqueFragmentTarget(ownedRareTechniqueIds),
+      rareSecretScrolls,
+      rareTechniqueFragments: rareFragments,
+      rareTechniqueFragmentTarget: rareFragmentTarget,
       ownedRareTechniqueIds,
       activeRareTechniqueId,
       unlockedTitleIds,
-      unlockedTitleCount: unlockedTitleIds.length,
       activeTitleId,
-      activeTitleName: activeTitle ? activeTitle.name : "未获称号",
-      rareTechniqueViews: RARE_TECHNIQUES.map((item) => ({
-        ...item,
-        owned: ownedRareTechniqueIds.includes(item.id),
-        active: activeRareTechniqueId === item.id,
-        bonusPercent: Math.round(item.bonusRate * 100),
-        className: activeRareTechniqueId === item.id ? "rare-item surface active" : "rare-item surface",
-        buttonClassName: activeRareTechniqueId === item.id ? "mini-button selected" : "mini-button",
-        buttonDisabled: !ownedRareTechniqueIds.includes(item.id),
-        actionText: activeRareTechniqueId === item.id ? "已激活" : (ownedRareTechniqueIds.includes(item.id) ? "激活" : "未参悟"),
-      })),
-      titleViews: buildTitleViews(unlockedTitleIds, activeTitleId),
     };
   },
 

@@ -53,7 +53,15 @@ test("realm interactive controls keep comfortable touch targets", () => {
   assert.match(realmWxss, /\.panel-tab[\s\S]*height:\s*72rpx/);
   assert.match(realmWxss, /\.realm-group[\s\S]*height:\s*72rpx/);
   assert.match(realmWxss, /\.mini-button[\s\S]*height:\s*76rpx/);
-  assert.match(realmWxss, /\.title-chip[\s\S]*min-height:\s*68rpx/);
+  assert.match(realmWxss, /\.title-badge[\s\S]*min-height:\s*64rpx/);
+});
+
+test("realm collection tiers keep title wall quiet and rare scrolls distinctive", () => {
+  assert.doesNotMatch(realmWxml, /badge-hint/);
+  assert.doesNotMatch(realmWxml, /item\.hint/);
+  assert.match(realmWxml, /secret-corner/);
+  assert.match(realmWxss, /\.secret-corner\s*{/);
+  assert.match(realmWxss, /\.secret-scroll\s*{[\s\S]*position:\s*relative/);
 });
 
 test("realm long-list layout stays readable above the tabbar", () => {
@@ -86,7 +94,7 @@ test("core mobile text is large enough while preserving overflow guards", () => 
 
   assert.match(realmWxss, /\.realm-need\s*{[\s\S]*font-size:\s*26rpx/);
   assert.match(realmWxss, /\.practice-extra\s*{[\s\S]*font-size:\s*25rpx/);
-  assert.match(realmWxss, /\.rare-direction\s*{[\s\S]*font-size:\s*24rpx/);
+  assert.match(realmWxss, /\.scroll-direction\s*{[\s\S]*font-size:\s*25rpx/);
   assert.match(realmWxss, /\.practice-theme\s*{[\s\S]*text-overflow:\s*ellipsis/);
   assert.match(realmWxss, /\.practice-small-cycle\s*{[\s\S]*flex-shrink:\s*0/);
 

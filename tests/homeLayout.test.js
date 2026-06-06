@@ -67,9 +67,17 @@ test("home page keeps bottom action buttons clear of the tabbar on iPhone 13 min
   assert.doesNotMatch(compactPhone, /\.home-page\s*{[\s\S]*padding-bottom:\s*112rpx/);
   assert.match(compactPhone, /\.home-action-zone\s*{[\s\S]*min-height:\s*104rpx/);
   assert.match(compactPhone, /\.home-action-zone\s*{[\s\S]*padding:\s*10rpx 0 14rpx/);
-  assert.match(compactPhone, /\.home-action-zone--with-encounter\s*{[\s\S]*padding-bottom:\s*112rpx/);
+  assert.match(compactPhone, /\.home-action-zone--with-encounter\s*{[\s\S]*padding-bottom:\s*148rpx/);
   assert.match(compactPhone, /\.home-page \.primary-button,\s*\.home-page \.secondary-button\s*{[\s\S]*height:\s*76rpx/);
   assert.match(compactPhone, /\.home-page \.primary-button,\s*\.home-page \.secondary-button\s*{[\s\S]*line-height:\s*76rpx/);
+});
+
+test("home page keeps encounter action buttons clear of the tabbar on wider phones", () => {
+  const wxss = read("miniprogram", "pages", "index", "index.wxss");
+  const baseStyles = wxss.slice(0, wxss.indexOf("@media screen and (max-width: 340px)"));
+  const encounterActionZone = cssBlock(baseStyles, ".home-action-zone--with-encounter");
+
+  assert.match(encounterActionZone, /padding-bottom:\s*148rpx/);
 });
 
 test("home hero does not render a top-right decorative footprint marker", () => {

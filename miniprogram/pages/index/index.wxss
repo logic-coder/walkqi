@@ -573,6 +573,10 @@
   padding: 18rpx 0 22rpx;
 }
 
+.home-action-zone--with-encounter {
+  padding-bottom: 148rpx;
+}
+
 .actions {
   display: flex;
   flex-direction: row;
@@ -708,7 +712,7 @@
   }
 
   .home-action-zone--with-encounter {
-    padding-bottom: 112rpx;
+    padding-bottom: 148rpx;
   }
 
   .home-page .primary-button,

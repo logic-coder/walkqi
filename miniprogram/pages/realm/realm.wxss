@@ -200,6 +200,7 @@
   padding: 6rpx 14rpx;
 }
 
+/* ===== 功法面板：当前功法卡片（保留原样） ===== */
 .practice-card,
 .rare-summary {
   padding: 28rpx;
@@ -207,8 +208,7 @@
 
 .practice-top,
 .practice-meta,
-.rare-summary,
-.rare-item {
+.rare-summary {
   align-items: center;
   display: flex;
   gap: 18rpx;
@@ -298,46 +298,322 @@
   text-align: right;
 }
 
-.rare-list {
+/* ===== 普通功法书卷（中层级视觉权重） ===== */
+.scroll-list {
   display: flex;
   flex-direction: column;
   gap: 16rpx;
   margin-top: 18rpx;
 }
 
-.rare-item {
-  padding: 24rpx;
+.scroll-card {
+  background: rgba(255, 254, 249, 0.88);
+  border: 1rpx solid rgba(198, 215, 219, 0.72);
+  border-radius: 16rpx;
+  padding: 24rpx 28rpx;
+  transition: border-color 160ms ease, background 160ms ease;
 }
 
-.rare-item.active {
+.scroll-card.current {
+  background: #eef7f2;
   border-color: rgba(27, 167, 132, 0.38);
 }
 
-.rare-main {
-  min-width: 0;
+.scroll-card.completed {
+  background: rgba(255, 254, 249, 0.88);
+  border-color: rgba(198, 215, 219, 0.72);
 }
 
-.rare-name {
+.scroll-card.locked {
+  background: rgba(255, 255, 255, 0.44);
+  border-color: rgba(198, 215, 219, 0.36);
+  opacity: 0.72;
+}
+
+.scroll-header {
+  align-items: center;
+  display: flex;
+  gap: 16rpx;
+  justify-content: space-between;
+}
+
+.scroll-name {
   color: #17352f;
   font-size: 30rpx;
   font-weight: 900;
 }
 
-.rare-sub {
+.scroll-card.locked .scroll-name {
+  color: rgba(95, 116, 114, 0.42);
+}
+
+.scroll-status {
   color: #12886d;
+  font-size: 24rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.scroll-status.current {
+  color: #1ba784;
+}
+
+.scroll-status.completed {
+  color: #14735f;
+}
+
+.scroll-status.locked {
+  color: rgba(95, 116, 114, 0.42);
+}
+
+.scroll-insight {
+  color: #5f7472;
+  font-size: 24rpx;
+  font-style: italic;
+  line-height: 1.5;
+  margin-top: 14rpx;
+  padding-left: 18rpx;
+  border-left: 4rpx solid rgba(27, 167, 132, 0.28);
+}
+
+/* ===== 稀有功法秘卷（最高视觉权重） ===== */
+.secret-scroll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  margin-top: 18rpx;
+}
+
+.secret-scroll {
+  background: linear-gradient(135deg, rgba(255, 254, 249, 0.95) 0%, rgba(238, 247, 242, 0.88) 100%);
+  border: 2rpx solid rgba(27, 167, 132, 0.28);
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 16rpx rgba(27, 167, 132, 0.08);
+  overflow: hidden;
+  padding: 28rpx 30rpx;
+  position: relative;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.secret-corner {
+  background: rgba(27, 167, 132, 0.1);
+  border-bottom-left-radius: 12rpx;
+  color: #14735f;
+  font-size: 20rpx;
+  font-weight: 800;
+  line-height: 1;
+  padding: 9rpx 14rpx;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.secret-scroll.owned {
+  border-color: rgba(27, 167, 132, 0.38);
+}
+
+.secret-scroll.active {
+  border-color: rgba(27, 167, 132, 0.68);
+  box-shadow: 0 4rpx 24rpx rgba(27, 167, 132, 0.18);
+}
+
+.secret-scroll.locked {
+  background: rgba(255, 255, 255, 0.52);
+  border-color: rgba(198, 215, 219, 0.42);
+  opacity: 0.78;
+}
+
+.scroll-top {
+  align-items: flex-start;
+  display: flex;
+  gap: 16rpx;
+  justify-content: space-between;
+}
+
+.scroll-top .scroll-name {
+  color: #17352f;
+  font-size: 32rpx;
+  font-weight: 900;
+}
+
+.secret-scroll.locked .scroll-name {
+  color: rgba(95, 116, 114, 0.48);
+}
+
+.scroll-status-label {
+  color: #12886d;
+  font-size: 24rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+  padding: 6rpx 14rpx;
+  background: rgba(27, 167, 132, 0.08);
+  border-radius: 8rpx;
+}
+
+.secret-scroll.active .scroll-status-label {
+  background: rgba(27, 167, 132, 0.15);
+  color: #14735f;
+}
+
+.secret-scroll.locked .scroll-status-label {
+  background: rgba(95, 116, 114, 0.06);
+  color: rgba(95, 116, 114, 0.42);
+}
+
+.scroll-meta {
+  align-items: center;
+  color: #5f7472;
+  display: flex;
   font-size: 25rpx;
+  gap: 20rpx;
+  margin-top: 12rpx;
+}
+
+.scroll-direction {
+  color: #5f7472;
+  font-size: 25rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scroll-bonus {
+  color: #12886d;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  flex-shrink: 0;
+}
+
+.secret-scroll .scroll-insight {
+  color: #5f7472;
+  font-size: 24rpx;
+  font-style: italic;
+  line-height: 1.5;
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  background: rgba(27, 167, 132, 0.04);
+  border-radius: 12rpx;
+  border-left: 4rpx solid rgba(27, 167, 132, 0.28);
+}
+
+.scroll-fragment {
+  color: rgba(95, 116, 114, 0.48);
+  font-size: 24rpx;
+  margin-top: 12rpx;
+}
+
+.secret-scroll .mini-button {
+  margin-top: 20rpx;
+  width: 100%;
+}
+
+/* ===== 称号墙（最低视觉权重，紧凑徽章） ===== */
+.current-title-card {
+  align-items: center;
+  background: linear-gradient(135deg, rgba(255, 254, 249, 0.92) 0%, rgba(238, 247, 242, 0.78) 100%);
+  border: 1rpx solid rgba(27, 167, 132, 0.18);
+  border-radius: 20rpx;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding: 26rpx 28rpx;
+}
+
+.current-title-name {
+  color: #14735f;
+  font-size: 36rpx;
+  font-weight: 900;
+  line-height: 1.2;
   margin-top: 8rpx;
 }
 
-.rare-direction {
+.current-title-desc {
   color: #5f7472;
   font-size: 24rpx;
-  line-height: 1.35;
-  margin-top: 4rpx;
+  font-style: italic;
+  line-height: 1.45;
+  margin-top: 8rpx;
+  max-width: 380rpx;
 }
 
+.title-count {
+  color: #5f7472;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.title-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx 12rpx;
+  margin-top: 18rpx;
+}
+
+.title-badge {
+  align-items: center;
+  border: 1rpx solid rgba(198, 215, 219, 0.72);
+  border-radius: 999rpx;
+  display: inline-flex;
+  font-size: 24rpx;
+  font-weight: 800;
+  min-height: 64rpx;
+  justify-content: center;
+  line-height: 1.2;
+  min-width: 0;
+  padding: 0 20rpx;
+  transform: scale(1);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+  width: auto;
+}
+
+button.title-badge {
+  margin: 0;
+}
+
+.title-badge::after {
+  border: 0;
+}
+
+.title-badge.locked {
+  background: rgba(255, 255, 255, 0.44);
+  color: rgba(95, 116, 114, 0.42);
+}
+
+.title-badge.unlocked {
+  background: rgba(255, 254, 249, 0.88);
+  color: #14735f;
+}
+
+.title-badge.active {
+  background: rgba(27, 167, 132, 0.1);
+  border-color: rgba(27, 167, 132, 0.58);
+  color: #14735f;
+  box-shadow: 0 2rpx 8rpx rgba(27, 167, 132, 0.12);
+}
+
+.badge-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge-active-mark {
+  color: #1ba784;
+  font-size: 20rpx;
+  font-weight: 700;
+  margin-left: 8rpx;
+}
+
+/* ===== 通用 section-title ===== */
+.section-title {
+  color: #17352f;
+  font-size: 28rpx;
+  font-weight: 900;
+  margin: 28rpx 4rpx 14rpx;
+}
+
+/* ===== mini-button（保留原样） ===== */
 .mini-button {
   align-items: center;
   background: #eef7f2;
@@ -360,82 +636,14 @@
   color: #ffffff;
 }
 
-.current-title-card {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-  margin-top: 18rpx;
-  padding: 26rpx 28rpx;
-}
-
-.current-title-name {
-  color: #14735f;
-  font-size: 36rpx;
-  font-weight: 900;
-  line-height: 1.2;
-  margin-top: 8rpx;
-}
-
-.title-count {
-  color: #5f7472;
-  font-size: 26rpx;
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-}
-
-.title-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14rpx 12rpx;
-}
-
-.title-chip {
-  align-items: center;
-  border: 1rpx solid rgba(198, 215, 219, 0.72);
-  border-radius: 999rpx;
-  display: inline-flex;
-  font-size: 25rpx;
-  font-weight: 800;
-  min-height: 68rpx;
-  justify-content: center;
-  line-height: 1.2;
-  min-width: 0;
-  padding: 0 22rpx;
-  transform: scale(1);
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
-  width: auto;
-}
-
-button.title-chip {
-  margin: 0;
-}
-
-.title-chip::after {
-  border: 0;
-}
-
-.title-chip.locked {
-  background: rgba(255, 255, 255, 0.44);
-  color: rgba(95, 116, 114, 0.42);
-}
-
-.title-chip.unlocked {
-  background: rgba(255, 254, 249, 0.88);
-  color: #14735f;
-}
-
-.title-chip.active {
-  background: rgba(27, 167, 132, 0.1);
-  border-color: rgba(27, 167, 132, 0.58);
-  color: #14735f;
-}
-
+/* ===== 小屏适配 ===== */
 @media screen and (max-width: 340px) {
   .summary-top,
   .practice-top,
   .practice-meta,
   .rare-summary,
-  .rare-item {
+  .scroll-top,
+  .secret-scroll .scroll-meta {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -474,5 +682,14 @@ button.title-chip {
     flex-direction: column;
     gap: 14rpx;
   }
-}
 
+  .current-title-desc {
+    max-width: 100%;
+  }
+
+  .title-badge {
+    font-size: 22rpx;
+    min-height: 60rpx;
+    padding: 0 16rpx;
+  }
+}
