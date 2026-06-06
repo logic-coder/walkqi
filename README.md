@@ -51,3 +51,59 @@
 
 每次修复或调整功能，需更新 `docs/maintenance-log.md`，至少包括：
 问题/需求、改动内容、用户可见行为、验证结果、是否需要重新部署云函数。
+
+---
+
+# WalkQi — Cultivation Through Walking
+
+A WeChat Mini Program that turns your daily steps into a cultivation journey. Walk during the day, open the app to "refine" your steps into Qi, and break through realms level by level.
+
+## Highlights
+
+- 🏃 **Step Refining** — Authorize WeRun, one tap to convert today's steps into cultivation Qi
+- ⚡ **Realm Progression** — Qi Refining, Foundation Establishment, Core Formation… break through major realms
+- 📜 **Technique System** — Complete a 7-day technique cycle, collect rare technique fragments
+- 🏷️ **Title Collection** — Unlock exclusive titles by consecutive cultivation days
+- 📸 **Share Cards** — Generate a daily cultivation card to share with friends or Moments
+
+## Features
+
+- WeRun authorization & step sync
+- Steps refined into Qi (capped at 20,000 steps/day)
+- Realm progress bar & breakthrough animation
+- Consecutive cultivation day tracking
+- 7-day rotating techniques & rare technique synthesis
+- Random encounter events & fragment collection
+- Title display & switching
+- Daily cultivation card sharing (friends & Moments)
+
+## Tech Stack
+
+- WeChat Mini Program (native)
+- CloudBase (cloud functions + cloud database)
+- No backend server — fully cloud-based
+
+## Local Development
+
+1. Open this project in WeChat DevTools
+2. Enable CloudBase, write your env ID into `miniprogram/config.local.js` (not committed to git):
+   ```js
+   module.exports = { env: "your-cloud-env-id" };
+   ```
+3. Upload and deploy cloud functions (select "install dependencies in cloud"):
+   - `getProfile`, `syncWeRunData`, `cultivateToday`
+   - `getRecentLogs`, `updateProfilePreference`
+4. Preview on a real device to test WeRun authorization and step sync
+
+## Cloud Database Collections
+
+Cloud functions auto-create these collections. If auto-creation fails, create them manually in the CloudBase console:
+
+- `users` — user profile & cultivation progress
+- `daily_steps` — daily step records
+- `cultivation_logs` — cultivation history
+
+## Maintenance
+
+All fixes and feature changes should be logged in `docs/maintenance-log.md`, including:
+issue/requirement, changes made, user-visible behavior, verification result, and whether cloud function redeployment is needed.
