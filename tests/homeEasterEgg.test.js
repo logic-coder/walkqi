@@ -53,8 +53,8 @@ test("home qi seal shows a local heart tip instead of navigating away", () => {
 
 test("home qi seal clears the heart-tip timer when leaving the page", () => {
   assert.match(indexJs, /clearQiTitleTimer\(\)/);
-  assert.match(indexJs, /onHide\(\)\s*{\s*this\.clearQiTitleTimer\(\);\s*}/);
-  assert.match(indexJs, /onUnload\(\)\s*{\s*this\.clearQiTitleTimer\(\);\s*}/);
+  assert.match(indexJs, /onHide\(\)[\s\S]*this\.clearQiTitleTimer\(\)[\s\S]*\}/);
+  assert.match(indexJs, /onUnload\(\)[\s\S]*this\.clearQiTitleTimer\(\)[\s\S]*\}/);
   assert.match(methodBody(indexJs, "tapQiSeal"), /this\.clearQiTitleTimer\(\)/);
 });
 

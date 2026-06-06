@@ -125,19 +125,36 @@ Page({
   },
 
   async onShow() {
-    trackEvent("open_home", {}, "pages/index/index");
+    // 清理上一轮残留的启动期 timer，防止快速切换 tab 导致任务堆积
+    if (this.openHomeTrackTimer) clearTimeout(this.openHomeTrackTimer);
+    if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
+
+    // 首页埋点延后，避免抢占启动期云函数资源
+    this.openHomeTrackTimer = setTimeout(() => {
+      trackEvent("open_home", {}, "pages/index/index");
+      this.openHomeTrackTimer = null;
+    }, 1500);
+
     if (this.data.cloudReady) {
       await this.loadProfile();
-      await this.tryAutoSyncOnOpen();
+      // 自动同步延后，先显示缓存/资料，再后台同步
+      this.autoSyncTimer = setTimeout(() => {
+        this.tryAutoSyncOnOpen();
+        this.autoSyncTimer = null;
+      }, 600);
     }
   },
 
   onHide() {
     this.clearQiTitleTimer();
+    if (this.openHomeTrackTimer) clearTimeout(this.openHomeTrackTimer);
+    if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
   },
 
   onUnload() {
     this.clearQiTitleTimer();
+    if (this.openHomeTrackTimer) clearTimeout(this.openHomeTrackTimer);
+    if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
   },
 
   enableHomeShareMenu() {
