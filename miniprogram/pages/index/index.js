@@ -1,6 +1,6 @@
 const { calcQi, formatFriendlyNumber, getRealmGroup, getRealmProgress } = require("../../utils/cultivation");
 const { trackEvent } = require("../../utils/analytics");
-const { buildAppMessageShare, buildTimelineShare } = require("../../utils/share");
+const { buildAppMessageShare, buildTimelineShare, getShareGuidance } = require("../../utils/share");
 
 const HOME_PROFILE_CACHE_KEY = "homeProfileSnapshot";
 const HOME_AUTO_SYNC_ATTEMPT_KEY = "homeAutoSyncAttemptDate";
@@ -148,18 +148,22 @@ Page({
     });
   },
 
-  onShareAppMessage(options = {}) {
-    trackEvent("share_intent", {
-      shareSource: "home",
-      triggerSource: options.from || "menu",
-    }, "pages/index/index");
-    return buildAppMessageShare("home", undefined, {
+  buildShareOpts() {
+    return {
       steps: this.data.validStepsDisplay,
       qi: this.data.qiGainedDisplay,
       realm: this.data.currentRealm,
       streakDays: this.data.streakDays,
       highlightType: (this.data.syncResultHighlight || {}).type,
-    });
+    };
+  },
+
+  onShareAppMessage(options = {}) {
+    trackEvent("share_intent", {
+      shareSource: "home",
+      triggerSource: options.from || "menu",
+    }, "pages/index/index");
+    return buildAppMessageShare("home", undefined, this.buildShareOpts());
   },
 
   onShareTimeline() {
@@ -167,13 +171,7 @@ Page({
       shareSource: "timeline",
       triggerSource: "timeline",
     }, "pages/index/index");
-    return buildTimelineShare("timeline", undefined, {
-      steps: this.data.validStepsDisplay,
-      qi: this.data.qiGainedDisplay,
-      realm: this.data.currentRealm,
-      streakDays: this.data.streakDays,
-      highlightType: (this.data.syncResultHighlight || {}).type,
-    });
+    return buildTimelineShare("timeline", undefined, this.buildShareOpts());
   },
 
   trackShareVisit(options = {}) {
@@ -415,13 +413,7 @@ Page({
 
   showShareGuidance(highlightType) {
     // 轻量引导，不阻塞用户操作，不诱导分享
-    const guidanceMap = {
-      realm_up: "突破新境界，可分享给道友见证",
-      technique_complete: "心法修成，可分享给道友一览",
-      encounter: "触发奇遇，可分享给道友同乐",
-      title_unlock: "获得新称号，可分享给道友展示",
-    };
-    const content = guidanceMap[highlightType] || "今日修行完成，可分享给道友";
+    const content = getShareGuidance(highlightType);
     wx.showToast({
       title: content,
       icon: "none",
