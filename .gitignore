@@ -2,6 +2,7 @@
 graphify-out/
 
 # 本地配置
+.claude/
 .codex/
 project.private.config.json
 
