@@ -1,6 +1,6 @@
 const { trackEvent } = require("../../utils/analytics");
 const { formatFriendlyNumber } = require("../../utils/cultivation");
-const { SHARE_COVER_IMAGE, buildAppMessageShare } = require("../../utils/share");
+const { SHARE_COVER_IMAGE, buildAppMessageShare, buildTimelineShare, buildShareTitle, buildTimelineTitle } = require("../../utils/share");
 
 const DEFAULT_HIGHLIGHT = {
   type: "none",
@@ -169,8 +169,32 @@ Page({
       highlightType: this.data.card.highlight.type,
     }, "pages/share/share");
     return {
-      ...buildAppMessageShare("card", this.data.shareCoverImage || SHARE_COVER_IMAGE),
+      ...buildAppMessageShare("card", this.data.shareCoverImage || SHARE_COVER_IMAGE, {
+        steps: this.data.card.rawStepsDisplay,
+        qi: this.data.card.qiGainedDisplay,
+        realm: this.data.card.currentRealm,
+        streakDays: this.data.card.streakDays,
+        highlightType: this.data.card.highlight.type,
+      }),
       imageUrl: this.data.shareCoverImage || SHARE_COVER_IMAGE,
+    };
+  },
+
+  onShareTimeline() {
+    trackEvent("share_intent", {
+      shareSource: "card_timeline",
+      triggerSource: "timeline",
+      highlightType: this.data.card.highlight.type,
+    }, "pages/share/share");
+    return {
+      ...buildTimelineShare("card_timeline", this.data.shareCoverImage || SHARE_COVER_IMAGE, {
+        steps: this.data.card.rawStepsDisplay,
+        qi: this.data.card.qiGainedDisplay,
+        realm: this.data.card.currentRealm,
+        streakDays: this.data.card.streakDays,
+        highlightType: this.data.card.highlight.type,
+      }),
+      query: "fromShare=1&shareSource=card_timeline",
     };
   },
 });

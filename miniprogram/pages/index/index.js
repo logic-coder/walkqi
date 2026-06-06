@@ -153,7 +153,13 @@ Page({
       shareSource: "home",
       triggerSource: options.from || "menu",
     }, "pages/index/index");
-    return buildAppMessageShare("home");
+    return buildAppMessageShare("home", undefined, {
+      steps: this.data.validStepsDisplay,
+      qi: this.data.qiGainedDisplay,
+      realm: this.data.currentRealm,
+      streakDays: this.data.streakDays,
+      highlightType: (this.data.syncResultHighlight || {}).type,
+    });
   },
 
   onShareTimeline() {
@@ -161,7 +167,13 @@ Page({
       shareSource: "timeline",
       triggerSource: "timeline",
     }, "pages/index/index");
-    return buildTimelineShare("timeline");
+    return buildTimelineShare("timeline", undefined, {
+      steps: this.data.validStepsDisplay,
+      qi: this.data.qiGainedDisplay,
+      realm: this.data.currentRealm,
+      streakDays: this.data.streakDays,
+      highlightType: (this.data.syncResultHighlight || {}).type,
+    });
   },
 
   trackShareVisit(options = {}) {
@@ -394,6 +406,26 @@ Page({
       syncResultHighlight: highlight,
       showSyncResultPanel: highlight.shareable,
       showAutoSyncTip: false,
+    });
+    // 高光时刻自动提示分享（非强制，轻量引导）
+    if (highlight.shareable) {
+      this.showShareGuidance(highlight.type);
+    }
+  },
+
+  showShareGuidance(highlightType) {
+    // 轻量引导，不阻塞用户操作，不诱导分享
+    const guidanceMap = {
+      realm_up: "突破新境界，可分享给道友见证",
+      technique_complete: "心法修成，可分享给道友一览",
+      encounter: "触发奇遇，可分享给道友同乐",
+      title_unlock: "获得新称号，可分享给道友展示",
+    };
+    const content = guidanceMap[highlightType] || "今日修行完成，可分享给道友";
+    wx.showToast({
+      title: content,
+      icon: "none",
+      duration: 2000,
     });
   },
 

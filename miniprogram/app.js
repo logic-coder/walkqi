@@ -22,9 +22,13 @@ App({
       return;
     }
 
-    wx.cloud.init({
-      env: this.globalData.env,
-      traceUser: true,
-    });
+    try {
+      wx.cloud.init({
+        env: this.globalData.env,
+        traceUser: true,
+      });
+    } catch (e) {
+      console.error("云开发初始化失败", e);
+    }
   },
 });
