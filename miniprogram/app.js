@@ -1,4 +1,9 @@
-const localConfig = require("./config.local.js");
+let localConfig = {};
+try {
+  localConfig = require("./config.local.js");
+} catch (e) {
+  // config.local.js 不存在时使用默认配置
+}
 const defaultConfig = require("./config.js");
 
 App({
