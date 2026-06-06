@@ -10,6 +10,48 @@
 
 ## 2026-06-04
 
+### 修复分享标题重构后的契约回归
+
+问题或需求：
+
+- 今日其他模型将分享标题改为按高光类型动态生成，但这和此前确认的固定转发标题 `今日步数，炼成修为` 不一致。
+- 动态标题里的 `title_unlock` 分支会把当前境界当作称号，产生类似“获得炼气十一层称号”的错误文案。
+- 分享卡页实现了 `onShareTimeline`，但分享菜单只暴露了 `shareAppMessage`，朋友圈入口不完整。
+- 分享页存在动态标题重构留下的无用 import。
+
+改动内容：
+
+- `miniprogram/utils/share.js`
+  - 恢复固定分享标题 `今日步数，炼成修为`。
+  - 移除 `HIGHLIGHT_PHRASES`、`buildShareTitle`、`buildTimelineTitle`、`getShareGuidance` 等动态标题逻辑。
+  - 保留分享路径和朋友圈 query 的 `fromShare`、`shareSource` 参数。
+- `miniprogram/pages/index/index.js`
+  - 首页分享恢复调用固定标题分享工具。
+  - 移除动态标题参数构造和高光分享 toast 引导。
+- `miniprogram/pages/share/share.js`
+  - 分享卡页恢复固定标题分享工具调用。
+  - 分享菜单补充 `shareTimeline`，和页面已有 `onShareTimeline` 保持一致。
+  - 清理无用 import。
+- `tests/shareAvailability.test.js`、`tests/shareMotivation.test.js`
+  - 更新断言，锁定固定标题契约、分享卡朋友圈菜单和不再维护动态标题映射。
+
+用户可见行为：
+
+- 转发给好友和分享到朋友圈的标题继续统一为 `今日步数，炼成修为`。
+- 个性化信息仍由动态分享封面和分享页内容承载。
+- 分享卡页右上角分享菜单可暴露朋友圈入口。
+
+验证结果：
+
+- `node --test .\tests\shareAvailability.test.js .\tests\shareMotivation.test.js .\tests\analyticsEvents.test.js` 通过。
+- `node --test .\tests\*.test.js` 通过，95 个用例全部通过。
+- `node --check .\miniprogram\utils\share.js`、`node --check .\miniprogram\pages\index\index.js`、`node --check .\miniprogram\pages\share\share.js` 通过。
+
+部署要求：
+
+- 只修改小程序前端分享工具、首页、分享页和测试，不需要更新云函数。
+- 需要重新编译并上传小程序前端版本。
+
 ### 修复分享页步数显示口径可能回退到原始步数
 
 问题或需求：

@@ -41,8 +41,11 @@ test("share card button uses the same friend-share contract and cover image", ()
   const wxml = read("miniprogram", "pages", "share", "share.wxml");
 
   assert.match(wxml, /open-type="share"/);
+  assert.match(js, /menus:\s*\[\s*"shareAppMessage",\s*"shareTimeline"\s*\]/);
   assert.match(js, /onShareAppMessage\(options = \{\}\)/);
+  assert.match(js, /onShareTimeline\(\)/);
   assert.match(js, /shareSource:\s*"card"/);
+  assert.match(js, /shareSource:\s*"card_timeline"/);
   assert.match(js, /triggerSource:\s*options\.from \|\| "button"/);
   assert.match(js, /buildAppMessageShare\("card",\s*this\.data\.shareCoverImage \|\| SHARE_COVER_IMAGE\)/);
 });

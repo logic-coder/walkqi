@@ -92,6 +92,7 @@ test("share page reads highlight safely and generates a dynamic cover with stati
   assert.match(shareWxml, /canvas-id="shareCoverCanvas"/);
   assert.match(shareWxss, /\.share-cover-canvas/);
   assert.match(shareUtil, /function buildAppMessageShare\(shareSource = "home", imageUrl = SHARE_COVER_IMAGE\)/);
+  assert.doesNotMatch(shareUtil, /HIGHLIGHT_PHRASES|buildShareTitle|buildTimelineTitle|getShareGuidance/);
 });
 
 test("ordinary step days do not render a fake share highlight or duplicate slogans", () => {

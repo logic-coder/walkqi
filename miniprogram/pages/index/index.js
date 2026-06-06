@@ -1,6 +1,6 @@
 const { calcQi, formatFriendlyNumber, getRealmGroup, getRealmProgress } = require("../../utils/cultivation");
 const { trackEvent } = require("../../utils/analytics");
-const { buildAppMessageShare, buildTimelineShare, getShareGuidance } = require("../../utils/share");
+const { buildAppMessageShare, buildTimelineShare } = require("../../utils/share");
 
 const HOME_PROFILE_CACHE_KEY = "homeProfileSnapshot";
 const HOME_AUTO_SYNC_ATTEMPT_KEY = "homeAutoSyncAttemptDate";
@@ -148,22 +148,12 @@ Page({
     });
   },
 
-  buildShareOpts() {
-    return {
-      steps: this.data.validStepsDisplay,
-      qi: this.data.qiGainedDisplay,
-      realm: this.data.currentRealm,
-      streakDays: this.data.streakDays,
-      highlightType: (this.data.syncResultHighlight || {}).type,
-    };
-  },
-
   onShareAppMessage(options = {}) {
     trackEvent("share_intent", {
       shareSource: "home",
       triggerSource: options.from || "menu",
     }, "pages/index/index");
-    return buildAppMessageShare("home", undefined, this.buildShareOpts());
+    return buildAppMessageShare("home");
   },
 
   onShareTimeline() {
@@ -171,7 +161,7 @@ Page({
       shareSource: "timeline",
       triggerSource: "timeline",
     }, "pages/index/index");
-    return buildTimelineShare("timeline", undefined, this.buildShareOpts());
+    return buildTimelineShare("timeline");
   },
 
   trackShareVisit(options = {}) {
@@ -404,20 +394,6 @@ Page({
       syncResultHighlight: highlight,
       showSyncResultPanel: highlight.shareable,
       showAutoSyncTip: false,
-    });
-    // 高光时刻自动提示分享（非强制，轻量引导）
-    if (highlight.shareable) {
-      this.showShareGuidance(highlight.type);
-    }
-  },
-
-  showShareGuidance(highlightType) {
-    // 轻量引导，不阻塞用户操作，不诱导分享
-    const content = getShareGuidance(highlightType);
-    wx.showToast({
-      title: content,
-      icon: "none",
-      duration: 2000,
     });
   },
 

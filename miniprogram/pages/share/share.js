@@ -1,6 +1,6 @@
 const { trackEvent } = require("../../utils/analytics");
 const { formatFriendlyNumber } = require("../../utils/cultivation");
-const { SHARE_COVER_IMAGE, buildAppMessageShare, buildTimelineShare, buildShareTitle, buildTimelineTitle, getShareGuidance } = require("../../utils/share");
+const { SHARE_COVER_IMAGE, buildAppMessageShare, buildTimelineShare } = require("../../utils/share");
 
 const DEFAULT_HIGHLIGHT = {
   type: "none",
@@ -116,7 +116,7 @@ Page({
     if (wx.showShareMenu) {
       wx.showShareMenu({
         withShareTicket: false,
-        menus: ["shareAppMessage"],
+        menus: ["shareAppMessage", "shareTimeline"],
       });
     }
   },
@@ -161,17 +161,6 @@ Page({
     });
   },
 
-  buildShareOpts() {
-    const c = this.data.card;
-    return {
-      steps: c.rawStepsDisplay,
-      qi: c.qiGainedDisplay,
-      realm: c.currentRealm,
-      streakDays: c.streakDays,
-      highlightType: c.highlight.type,
-    };
-  },
-
   onShareAppMessage(options = {}) {
     trackEvent("share_intent", {
       shareSource: "card",
@@ -180,7 +169,7 @@ Page({
       highlightType: this.data.card.highlight.type,
     }, "pages/share/share");
     return {
-      ...buildAppMessageShare("card", this.data.shareCoverImage || SHARE_COVER_IMAGE, this.buildShareOpts()),
+      ...buildAppMessageShare("card", this.data.shareCoverImage || SHARE_COVER_IMAGE),
       imageUrl: this.data.shareCoverImage || SHARE_COVER_IMAGE,
     };
   },
@@ -192,8 +181,7 @@ Page({
       highlightType: this.data.card.highlight.type,
     }, "pages/share/share");
     return {
-      ...buildTimelineShare("card_timeline", this.data.shareCoverImage || SHARE_COVER_IMAGE, this.buildShareOpts()),
-      query: "fromShare=1&shareSource=card_timeline",
+      ...buildTimelineShare("card_timeline", this.data.shareCoverImage || SHARE_COVER_IMAGE),
     };
   },
 });
