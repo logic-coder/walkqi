@@ -4,6 +4,7 @@ const SHARE_TITLE_DEFAULT = "今日步数，炼成修为";
 /**
  * 构建好友分享标题
  * 合规原则：真实反映用户数据，不夸大、不误导、不诱导点击
+ * 调性：修仙叙事、温暖邀请感、有趣不挑衅
  */
 function buildShareTitle(opts = {}) {
   const { steps, qi, realm, streakDays, highlightType } = opts;
@@ -12,25 +13,29 @@ function buildShareTitle(opts = {}) {
   const realmName = realm || "炼气一层";
   const days = Number(streakDays) || 0;
 
-  // 高光时刻用更有成就感的文案
+  // 高光时刻：突出成就，用温暖的语言
   if (highlightType === "realm_up") {
-    return `突破到${realmName}！修行第${days}天`;
+    return `突破到${realmName}了！修行第${days}天`;
   }
   if (highlightType === "technique_complete") {
-    return `心法修成！修行第${days}天`;
+    return `心法修成！已连续修行${days}天`;
   }
   if (highlightType === "encounter") {
-    return `今日奇遇！修行第${days}天`;
+    return `今日偶遇奇遇，修行第${days}天`;
   }
   if (highlightType === "title_unlock") {
-    return `获得新称号！当前境界：${realmName}`;
+    return `获得「${realmName}」称号，道友请留步`;
   }
 
-  // 普通日常分享：用真实数据 + 轻互动提问
-  if (steps && steps !== "0") {
-    return `今日${stepsDisplay}步 → ${qiDisplay}修为，你今天走了多少？`;
+  // 普通日常：用修仙语言包装，有趣不比较
+  if (steps && steps !== "0" && qi && qi !== "0") {
+    // 用"炼出"代替"→"，更有修仙感
+    return `今日${stepsDisplay}步，炼出${qiDisplay}修为`;
   }
-  return `走路修仙中，当前境界：${realmName}`;
+  if (realm && realm !== "炼气一层") {
+    return `当前境界：${realmName}，道友一同修行`;
+  }
+  return `今日修行中，道友一同前行`;
 }
 
 /**
@@ -52,9 +57,9 @@ function buildTimelineTitle(opts = {}) {
     return `修行第${days}天，触发奇遇！`;
   }
   if (days >= 3) {
-    return `连续修行${days}天，当前境界：${realmName}`;
+    return `连续修行${days}天，境界：${realmName}`;
   }
-  return `走路修仙，当前境界：${realmName}`;
+  return `今日修行，境界：${realmName}`;
 }
 
 function normalizeShareSource(shareSource) {
