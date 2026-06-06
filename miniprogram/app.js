@@ -1,7 +1,9 @@
+const localConfig = require("./config.local.js");
+const defaultConfig = require("./config.js");
+
 App({
   globalData: {
-    // Fill this with the CloudBase environment ID from WeChat DevTools.
-    env: "walkqi-d9g10tv6xad9d161a",
+    env: (localConfig && localConfig.env) || (defaultConfig && defaultConfig.env) || "",
   },
 
   onLaunch() {

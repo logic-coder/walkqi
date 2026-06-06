@@ -4,6 +4,7 @@ graphify-out/
 # 本地配置
 .claude/
 .codex/
+miniprogram/config.local.js
 project.private.config.json
 
 # 依赖
