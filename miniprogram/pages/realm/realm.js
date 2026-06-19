@@ -13,7 +13,7 @@ function buildPanelTabs(activePanel) {
     { id: "realm", text: "境界", className: activePanel === "realm" ? "panel-tab active" : "panel-tab" },
     { id: "technique", text: "功法", className: activePanel === "technique" ? "panel-tab active" : "panel-tab" },
     { id: "titles", text: "称号", className: activePanel === "titles" ? "panel-tab active" : "panel-tab" },
-    { id: "leaderboard", text: "同修榜", className: activePanel === "leaderboard" ? "panel-tab active" : "panel-tab" },
+    { id: "leaderboard", text: "天机榜", className: activePanel === "leaderboard" ? "panel-tab active" : "panel-tab" },
   ];
 }
 
@@ -169,6 +169,7 @@ function buildRareSecretScrolls(ownedRareTechniqueIds, activeRareTechniqueId, ra
 function buildLeaderboardRows(rows = []) {
   return rows.map((item) => ({
     rank: Number(item.rank) || 0,
+    rankDisplay: `第 ${Number(item.rank) || 0} 位`,
     alias: item.alias || "匿名同修",
     currentRealm: item.currentRealm || "未入境",
     weeklyQi: Number(item.weeklyQi) || 0,
@@ -176,6 +177,7 @@ function buildLeaderboardRows(rows = []) {
     weeklyValidSteps: Number(item.weeklyValidSteps) || 0,
     weeklyValidStepsDisplay: formatFriendlyNumber(item.weeklyValidSteps),
     className: item.isMine ? "leaderboard-row mine" : "leaderboard-row",
+    showMineMark: Boolean(item.isMine),
   }));
 }
 
@@ -189,7 +191,8 @@ function buildLeaderboardMe(me = {}) {
     weeklyQiDisplay: formatFriendlyNumber(me.weeklyQi),
     weeklyValidSteps: Number(me.weeklyValidSteps) || 0,
     weeklyValidStepsDisplay: formatFriendlyNumber(me.weeklyValidSteps),
-    rankText: rank > 0 ? `第 ${rank} 名` : "本周炼化后入榜",
+    aliasText: me.alias ? `道号：${me.alias}` : "道号：炼化后显化",
+    rankText: rank > 0 ? `第 ${rank} 位` : "还需勤加修炼",
   };
 }
 
@@ -438,11 +441,11 @@ Page({
     } catch (err) {
       this.setData({
         leaderboardLoaded: true,
-        leaderboardError: err.message || "读取同修榜失败",
+        leaderboardError: err.message || "读取天机榜失败",
         showLeaderboardEmpty: true,
       });
       wx.showToast({
-        title: err.message || "读取同修榜失败",
+        title: err.message || "读取天机榜失败",
         icon: "none",
       });
     } finally {

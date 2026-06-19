@@ -605,7 +605,7 @@ button.title-badge {
   margin-left: 8rpx;
 }
 
-/* ===== 同修榜 ===== */
+/* ===== 天机榜 ===== */
 .leaderboard-card {
   background: linear-gradient(135deg, rgba(255, 254, 249, 0.94) 0%, rgba(238, 247, 242, 0.82) 100%);
   border: 1rpx solid rgba(27, 167, 132, 0.2);
@@ -626,6 +626,14 @@ button.title-badge {
   font-size: 38rpx;
   font-weight: 900;
   line-height: 1.2;
+  margin-top: 8rpx;
+}
+
+.leaderboard-alias-line {
+  color: #5f7472;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1.35;
   margin-top: 8rpx;
 }
 
@@ -663,10 +671,10 @@ button.title-badge {
 .leaderboard-rank {
   color: #14735f;
   flex-shrink: 0;
-  font-size: 30rpx;
+  font-size: 26rpx;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
-  width: 72rpx;
+  width: 104rpx;
 }
 
 .leaderboard-person {
@@ -675,13 +683,32 @@ button.title-badge {
 }
 
 .leaderboard-alias {
+  align-items: center;
   color: #17352f;
+  display: flex;
   font-size: 30rpx;
   font-weight: 900;
+  gap: 10rpx;
   line-height: 1.25;
+  overflow: hidden;
+}
+
+.leaderboard-alias text:first-child {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.leaderboard-mine-mark {
+  background: rgba(27, 167, 132, 0.12);
+  border-radius: 999rpx;
+  color: #12886d;
+  flex-shrink: 0;
+  font-size: 20rpx;
+  font-weight: 900;
+  line-height: 1;
+  padding: 7rpx 10rpx;
 }
 
 .leaderboard-meta {

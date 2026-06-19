@@ -134,26 +134,30 @@
     </view>
   </view>
 
-  <!-- ===== 同修榜面板 ===== -->
+  <!-- ===== 天机榜面板 ===== -->
   <view wx:if="{{showLeaderboardPanel}}">
     <view class="leaderboard-card surface">
       <view class="leaderboard-head">
         <view>
-          <view class="muted-label">我的名次</view>
+          <view class="muted-label">我的榜位</view>
           <view class="leaderboard-title">{{leaderboardMe.rankText}}</view>
+          <view class="leaderboard-alias-line">{{leaderboardMe.aliasText}}</view>
         </view>
         <view class="leaderboard-week">{{leaderboardWeekRange}}</view>
       </view>
     </view>
 
-    <view class="section-title">同修排行 Top 10</view>
-    <view wx:if="{{leaderboardLoading}}" class="leaderboard-empty surface">正在读取同修榜...</view>
-    <view wx:elif="{{showLeaderboardEmpty}}" class="leaderboard-empty surface">本周炼化后入榜</view>
+    <view class="section-title">本周天机榜</view>
+    <view wx:if="{{leaderboardLoading}}" class="leaderboard-empty surface">正在读取天机榜...</view>
+    <view wx:elif="{{showLeaderboardEmpty}}" class="leaderboard-empty surface">本周炼化后显榜</view>
     <view wx:else class="leaderboard-list">
       <view class="{{item.className}}" wx:for="{{leaderboardRows}}" wx:key="rank">
-        <view class="leaderboard-rank">#{{item.rank}}</view>
+        <view class="leaderboard-rank">{{item.rankDisplay}}</view>
         <view class="leaderboard-person">
-          <view class="leaderboard-alias">{{item.alias}}</view>
+          <view class="leaderboard-alias">
+            <text>{{item.alias}}</text>
+            <text wx:if="{{item.showMineMark}}" class="leaderboard-mine-mark">我</text>
+          </view>
           <view class="leaderboard-meta">
             <text>当前境界 {{item.currentRealm}}</text>
           </view>
