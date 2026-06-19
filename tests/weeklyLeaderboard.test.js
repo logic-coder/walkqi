@@ -1,0 +1,93 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+function read(...parts) {
+  return fs.readFileSync(path.join(__dirname, "..", ...parts), "utf8");
+}
+
+test("weekly leaderboard logic uses China-week ids and stable anonymous aliases", () => {
+  const logic = require("../cloudfunctions/getWeeklyLeaderboard/leaderboardLogic");
+
+  assert.equal(logic.getChinaWeekId(Date.UTC(2026, 5, 15, 0, 0, 0)), "2026-W25");
+  assert.equal(logic.getChinaWeekId(Date.UTC(2026, 5, 21, 15, 59, 59)), "2026-W25");
+  assert.equal(logic.getChinaWeekId(Date.UTC(2026, 5, 21, 16, 0, 0)), "2026-W26");
+
+  const alias = logic.buildAnonymousAlias("openid_a");
+  assert.equal(alias, logic.buildAnonymousAlias("openid_a"));
+  assert.notEqual(alias, logic.buildAnonymousAlias("openid_b"));
+  assert.doesNotMatch(alias, /openid/i);
+});
+
+test("weekly leaderboard formatter ranks by weekly qi and never exposes openid", () => {
+  const logic = require("../cloudfunctions/getWeeklyLeaderboard/leaderboardLogic");
+  const rows = [
+    { openid: "a", alias: "青竹道友", currentRealm: "炼气二层", activeTitleName: "七日初证", weeklyQi: 300, weeklyValidSteps: 3000 },
+    { openid: "me", alias: "松风道友", currentRealm: "炼气三层", activeTitleName: "二七不辍", weeklyQi: 200, weeklyValidSteps: 2000 },
+    { openid: "b", alias: "云岫道友", currentRealm: "炼气一层", activeTitleName: "初入山门", weeklyQi: 100, weeklyValidSteps: 1000 },
+  ];
+
+  const result = logic.formatLeaderboard(rows, "me", 2);
+
+  assert.equal(result.top.length, 2);
+  assert.deepEqual(result.top.map((item) => item.rank), [1, 2]);
+  assert.equal(result.me.rank, 2);
+  assert.equal(result.me.alias, "松风道友");
+  assert.equal(JSON.stringify(result).includes("openid"), false);
+  assert.equal(JSON.stringify(result).includes("\"openid_a\""), false);
+  assert.equal(JSON.stringify(result).includes("\"openid_b\""), false);
+});
+
+test("weekly leaderboard formatter returns rank 0 when current user has no row", () => {
+  const logic = require("../cloudfunctions/getWeeklyLeaderboard/leaderboardLogic");
+  const result = logic.formatLeaderboard([
+    { openid: "a", alias: "青竹道友", weeklyQi: 300, weeklyValidSteps: 3000 },
+  ], "missing", 20);
+
+  assert.equal(result.me.rank, 0);
+  assert.equal(result.me.alias, "");
+});
+
+test("weekly leaderboard formatter can show my rank outside the top list", () => {
+  const logic = require("../cloudfunctions/getWeeklyLeaderboard/leaderboardLogic");
+  const result = logic.formatLeaderboard(
+    [{ openid: "a", alias: "青竹道友", weeklyQi: 300, weeklyValidSteps: 3000 }],
+    "me",
+    20,
+    Date.UTC(2026, 5, 19, 0, 0, 0),
+    { openid: "me", alias: "松风道友", currentRealm: "炼气三层", activeTitleName: "二七不辍", weeklyQi: 80, weeklyValidSteps: 800 },
+    12
+  );
+
+  assert.equal(result.top.length, 1);
+  assert.equal(result.me.rank, 12);
+  assert.equal(result.me.alias, "松风道友");
+  assert.equal(JSON.stringify(result).includes("openid"), false);
+});
+
+test("cultivateToday updates weekly rankings without blocking cultivation success", () => {
+  const source = read("cloudfunctions", "cultivateToday", "index.js");
+
+  assert.match(source, /weekly_rankings/);
+  assert.match(source, /updateWeeklyRankingSafely/);
+  assert.match(source, /catch[\s\S]*console\.warn\("weekly ranking update failed"/);
+  assert.match(source, /deltaQi:\s*settlement\.deltaQi/);
+});
+
+test("realm page exposes weekly leaderboard tab and safe copy", () => {
+  const js = read("miniprogram", "pages", "realm", "realm.js");
+  const wxml = read("miniprogram", "pages", "realm", "realm.wxml");
+  const wxss = read("miniprogram", "pages", "realm", "realm.wxss");
+  const text = [js, wxml, wxss].join("\n");
+
+  assert.match(js, /id:\s*"leaderboard",\s*text:\s*"同修榜"/);
+  assert.match(js, /name:\s*"getWeeklyLeaderboard"/);
+  assert.match(wxml, /本周同修榜/);
+  assert.match(wxml, /本周炼化后入榜/);
+  assert.match(wxml, /本周灵气/);
+  assert.match(wxss, /\.leaderboard-row\.mine/);
+  for (const forbidden of ["好友", "真实昵称", "头像", "奖励", "助力", "已转发"]) {
+    assert.equal(text.includes(forbidden), false, `leaderboard should not contain ${forbidden}`);
+  }
+});

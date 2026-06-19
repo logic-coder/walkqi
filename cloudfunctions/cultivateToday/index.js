@@ -16,6 +16,7 @@ const {
   shouldSetDailyRecord,
   buildDailyRecordSetData,
 } = require("./dailyRecordWrite");
+const { updateWeeklyRanking } = require("./weeklyRanking");
 
 cloud.init({
   env: cloud.DYNAMIC_CURRENT_ENV,
@@ -134,6 +135,21 @@ async function ensureUser(openid) {
   return normalizeUser(user);
 }
 
+async function updateWeeklyRankingSafely(openid, user, today) {
+  try {
+    const activeTitle = getTitle(user.activeTitleId);
+    await updateWeeklyRanking({
+      db,
+      openid,
+      user,
+      activeTitleName: activeTitle ? activeTitle.name : "未获称号",
+      today,
+    });
+  } catch (err) {
+    console.warn("weekly ranking update failed", err);
+  }
+}
+
 exports.main = async (event) => {
   try {
     const wxContext = cloud.getWXContext();
@@ -149,6 +165,7 @@ exports.main = async (event) => {
       ensureCollection("users"),
       ensureCollection("daily_steps"),
       ensureCollection("cultivation_logs"),
+      ensureCollection("weekly_rankings"),
     ]);
 
     const user = await ensureUser(openid);
@@ -169,6 +186,7 @@ exports.main = async (event) => {
     }
 
     if (settlement.stepRollback) {
+      await updateWeeklyRankingSafely(openid, user, today);
       return {
         success: true,
         alreadyCultivated: true,
@@ -264,6 +282,8 @@ exports.main = async (event) => {
         createdAt: db.serverDate(),
       },
     });
+
+    await updateWeeklyRankingSafely(openid, nextUser, today);
 
     return {
       success: true,

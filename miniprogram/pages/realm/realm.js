@@ -13,6 +13,7 @@ function buildPanelTabs(activePanel) {
     { id: "realm", text: "境界", className: activePanel === "realm" ? "panel-tab active" : "panel-tab" },
     { id: "technique", text: "功法", className: activePanel === "technique" ? "panel-tab active" : "panel-tab" },
     { id: "titles", text: "称号", className: activePanel === "titles" ? "panel-tab active" : "panel-tab" },
+    { id: "leaderboard", text: "同修榜", className: activePanel === "leaderboard" ? "panel-tab active" : "panel-tab" },
   ];
 }
 
@@ -21,6 +22,7 @@ function buildPanelVisibility(activePanel) {
     showRealmPanel: activePanel === "realm",
     showTechniquePanel: activePanel === "technique",
     showTitlesPanel: activePanel === "titles",
+    showLeaderboardPanel: activePanel === "leaderboard",
   };
 }
 
@@ -164,6 +166,35 @@ function buildRareSecretScrolls(ownedRareTechniqueIds, activeRareTechniqueId, ra
   });
 }
 
+function buildLeaderboardRows(rows = []) {
+  return rows.map((item) => ({
+    rank: Number(item.rank) || 0,
+    alias: item.alias || "匿名同修",
+    currentRealm: item.currentRealm || "未入境",
+    activeTitleName: item.activeTitleName || "未获称号",
+    weeklyQi: Number(item.weeklyQi) || 0,
+    weeklyQiDisplay: formatFriendlyNumber(item.weeklyQi),
+    weeklyValidSteps: Number(item.weeklyValidSteps) || 0,
+    weeklyValidStepsDisplay: formatFriendlyNumber(item.weeklyValidSteps),
+    className: item.isMine ? "leaderboard-row mine" : "leaderboard-row",
+  }));
+}
+
+function buildLeaderboardMe(me = {}) {
+  const rank = Number(me.rank) || 0;
+  return {
+    rank,
+    alias: me.alias || "",
+    currentRealm: me.currentRealm || "",
+    activeTitleName: me.activeTitleName || "",
+    weeklyQi: Number(me.weeklyQi) || 0,
+    weeklyQiDisplay: formatFriendlyNumber(me.weeklyQi),
+    weeklyValidSteps: Number(me.weeklyValidSteps) || 0,
+    weeklyValidStepsDisplay: formatFriendlyNumber(me.weeklyValidSteps),
+    rankText: rank > 0 ? `本周第 ${rank} 名` : "本周炼化后入榜",
+  };
+}
+
 Page({
   data: {
     cloudReady: false,
@@ -207,6 +238,15 @@ Page({
 
     unlockedTitleIds: [],
     activeTitleId: "",
+
+    leaderboardLoading: false,
+    leaderboardLoaded: false,
+    leaderboardRows: [],
+    leaderboardMe: buildLeaderboardMe(),
+    leaderboardWeekRange: "",
+    leaderboardError: "",
+    hasLeaderboardRows: false,
+    showLeaderboardEmpty: true,
   },
 
   onLoad() {
@@ -234,6 +274,9 @@ Page({
     this.checkCloudReady();
     if (this.data.cloudReady) {
       this.loadProfile();
+      if (this.data.activePanel === "leaderboard") {
+        this.loadWeeklyLeaderboard();
+      }
     }
   },
 
@@ -367,6 +410,46 @@ Page({
       panelTabs: buildPanelTabs(panel),
       ...buildPanelVisibility(panel),
     });
+    if (panel === "leaderboard") {
+      this.loadWeeklyLeaderboard();
+    }
+  },
+
+  async loadWeeklyLeaderboard() {
+    if (!this.checkCloudReady() || this.data.leaderboardLoading) return;
+    this.setData({ leaderboardLoading: true, leaderboardError: "", showLeaderboardEmpty: false });
+    try {
+      const resp = await wx.cloud.callFunction({
+        name: "getWeeklyLeaderboard",
+        data: { limit: 20 },
+      });
+      const result = resp.result || {};
+      if (!result.success) {
+        throw new Error(result.errMsg || "读取失败");
+      }
+      const data = result.data || {};
+      const rows = buildLeaderboardRows(data.top || []);
+      this.setData({
+        leaderboardLoaded: true,
+        leaderboardRows: rows,
+        leaderboardMe: buildLeaderboardMe(data.me || {}),
+        leaderboardWeekRange: data.weekRange || "",
+        hasLeaderboardRows: rows.length > 0,
+        showLeaderboardEmpty: rows.length === 0,
+      });
+    } catch (err) {
+      this.setData({
+        leaderboardLoaded: true,
+        leaderboardError: err.message || "读取同修榜失败",
+        showLeaderboardEmpty: true,
+      });
+      wx.showToast({
+        title: err.message || "读取同修榜失败",
+        icon: "none",
+      });
+    } finally {
+      this.setData({ leaderboardLoading: false });
+    }
   },
 
   switchRealmGroup(event) {

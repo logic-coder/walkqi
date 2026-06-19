@@ -133,4 +133,38 @@
       </block>
     </view>
   </view>
+
+  <!-- ===== 同修榜面板 ===== -->
+  <view wx:if="{{showLeaderboardPanel}}">
+    <view class="leaderboard-card surface">
+      <view class="leaderboard-head">
+        <view>
+          <view class="muted-label">本周同修榜</view>
+          <view class="leaderboard-title">{{leaderboardMe.rankText}}</view>
+        </view>
+        <view class="leaderboard-week">{{leaderboardWeekRange}}</view>
+      </view>
+      <view class="leaderboard-note">按本周灵气排序</view>
+    </view>
+
+    <view class="section-title">同修排行</view>
+    <view wx:if="{{leaderboardLoading}}" class="leaderboard-empty surface">正在读取同修榜...</view>
+    <view wx:elif="{{showLeaderboardEmpty}}" class="leaderboard-empty surface">本周炼化后入榜</view>
+    <view wx:else class="leaderboard-list">
+      <view class="{{item.className}}" wx:for="{{leaderboardRows}}" wx:key="rank">
+        <view class="leaderboard-rank">#{{item.rank}}</view>
+        <view class="leaderboard-person">
+          <view class="leaderboard-alias">{{item.alias}}</view>
+          <view class="leaderboard-meta">
+            <text>当前境界 {{item.currentRealm}}</text>
+            <text>当前称号 {{item.activeTitleName}}</text>
+          </view>
+        </view>
+        <view class="leaderboard-score">
+          <view class="leaderboard-score-label">本周灵气</view>
+          <view class="leaderboard-score-value">{{item.weeklyQiDisplay}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
 </view>
