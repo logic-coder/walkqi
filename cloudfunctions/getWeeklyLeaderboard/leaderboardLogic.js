@@ -32,6 +32,12 @@ function getChinaWeekId(time = Date.now()) {
 }
 
 function getChinaWeekRange(time = Date.now()) {
+  const range = getChinaWeekDateRange(time);
+  const format = (value) => value.slice(5).replace("-", ".");
+  return `${format(range.weekStart)}-${format(range.weekEnd)}`;
+}
+
+function getChinaWeekDateRange(time = Date.now()) {
   const parts = getChinaDateParts(time);
   const date = new Date(Date.UTC(parts.year, parts.month, parts.day));
   const day = date.getUTCDay() || 7;
@@ -39,8 +45,12 @@ function getChinaWeekRange(time = Date.now()) {
   monday.setUTCDate(date.getUTCDate() - day + 1);
   const sunday = new Date(monday);
   sunday.setUTCDate(monday.getUTCDate() + 6);
-  const format = (value) => `${String(value.getUTCMonth() + 1).padStart(2, "0")}.${String(value.getUTCDate()).padStart(2, "0")}`;
-  return `${format(monday)}-${format(sunday)}`;
+  const format = (value) => `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}-${String(value.getUTCDate()).padStart(2, "0")}`;
+  return {
+    weekId: getChinaWeekId(time),
+    weekStart: format(monday),
+    weekEnd: format(sunday),
+  };
 }
 
 function buildAnonymousAlias(openid) {
@@ -68,6 +78,39 @@ function sortRows(rows) {
     if (qiDelta !== 0) return qiDelta;
     return (Number(b.weeklyValidSteps) || 0) - (Number(a.weeklyValidSteps) || 0);
   });
+}
+
+function buildRowsFromDailyRecords(records = [], profileByOpenid = {}) {
+  const grouped = new Map();
+  for (const record of Array.isArray(records) ? records : []) {
+    const openid = record && record.openid;
+    if (!openid) continue;
+    const current = grouped.get(openid) || {
+      openid,
+      weeklyQi: 0,
+      weeklyValidSteps: 0,
+      latestDate: "",
+      currentRealm: "",
+    };
+    const date = String(record.date || "");
+    current.weeklyQi += Number(record.qiGained) || 0;
+    current.weeklyValidSteps += Number(record.validSteps) || 0;
+    if (date >= current.latestDate) {
+      current.latestDate = date;
+      current.currentRealm = record.realm || record.currentRealm || current.currentRealm || "未入境";
+    }
+    grouped.set(openid, current);
+  }
+
+  return sortRows(Array.from(grouped.values()).map((row) => {
+    const profile = profileByOpenid[row.openid] || {};
+    return {
+      ...row,
+      alias: profile.alias || buildAnonymousAlias(row.openid),
+      activeTitleName: profile.activeTitleName || "未获称号",
+      currentRealm: profile.currentRealm || row.currentRealm || "未入境",
+    };
+  }));
 }
 
 function formatLeaderboard(rows, openid, limit = 20, time = Date.now(), explicitMeRow = null, explicitMeRank = 0) {
@@ -100,7 +143,9 @@ function formatLeaderboard(rows, openid, limit = 20, time = Date.now(), explicit
 
 module.exports = {
   buildAnonymousAlias,
+  buildRowsFromDailyRecords,
   formatLeaderboard,
+  getChinaWeekDateRange,
   getChinaWeekId,
   getChinaWeekRange,
   sortRows,

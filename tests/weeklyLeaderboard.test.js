@@ -66,6 +66,35 @@ test("weekly leaderboard formatter can show my rank outside the top list", () =>
   assert.equal(JSON.stringify(result).includes("openid"), false);
 });
 
+test("weekly leaderboard can aggregate current-week daily records directly", () => {
+  const logic = require("../cloudfunctions/getWeeklyLeaderboard/leaderboardLogic");
+  const rows = logic.buildRowsFromDailyRecords([
+    { openid: "a", date: "2026-06-15", qiGained: 100, validSteps: 1000, realm: "炼气一层" },
+    { openid: "a", date: "2026-06-16", qiGained: 200, validSteps: 2000, realm: "炼气二层" },
+    { openid: "b", date: "2026-06-16", qiGained: 500, validSteps: 5000, realm: "炼气三层" },
+  ], {
+    a: { alias: "青竹道友", activeTitleName: "七日初证" },
+  });
+
+  assert.deepEqual(rows.map((item) => item.openid), ["b", "a"]);
+  assert.equal(rows[0].weeklyQi, 500);
+  assert.equal(rows[0].weeklyValidSteps, 5000);
+  assert.equal(rows[0].currentRealm, "炼气三层");
+  assert.equal(rows[1].weeklyQi, 300);
+  assert.equal(rows[1].weeklyValidSteps, 3000);
+  assert.equal(rows[1].currentRealm, "炼气二层");
+  assert.equal(rows[1].alias, "青竹道友");
+  assert.equal(rows[1].activeTitleName, "七日初证");
+});
+
+test("getWeeklyLeaderboard reads daily_steps for a current real-time board", () => {
+  const source = read("cloudfunctions", "getWeeklyLeaderboard", "index.js");
+
+  assert.match(source, /collection\("daily_steps"\)/);
+  assert.match(source, /buildRowsFromDailyRecords/);
+  assert.match(source, /getChinaWeekDateRange/);
+});
+
 test("cultivateToday updates weekly rankings without blocking cultivation success", () => {
   const source = read("cloudfunctions", "cultivateToday", "index.js");
 

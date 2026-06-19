@@ -1,6 +1,8 @@
 const cloud = require("wx-server-sdk");
 const {
+  buildRowsFromDailyRecords,
   formatLeaderboard,
+  getChinaWeekDateRange,
   getChinaWeekId,
 } = require("./leaderboardLogic");
 
@@ -27,33 +29,38 @@ exports.main = async (event = {}) => {
     }
 
     await ensureCollection("weekly_rankings");
+    await ensureCollection("daily_steps");
     const limit = Math.min(Math.max(Number(event.limit) || 20, 1), 50);
     const weekId = getChinaWeekId();
     const _ = db.command;
-    const resp = await db
+    const weekRange = getChinaWeekDateRange();
+    const [rankingResp, dailyResp] = await Promise.all([
+      db
       .collection("weekly_rankings")
       .where({ weekId })
       .orderBy("weeklyQi", "desc")
       .orderBy("weeklyValidSteps", "desc")
-      .limit(50)
-      .get();
-    const myResp = await db.collection("weekly_rankings").doc(`${weekId}_${openid}`).get().catch(() => null);
-    const myRow = myResp && myResp.data ? myResp.data : null;
-    let myRank = 0;
-    if (myRow) {
-      const higherResp = await db
-        .collection("weekly_rankings")
+      .limit(1000)
+      .get(),
+      db
+        .collection("daily_steps")
         .where({
-          weekId,
-          weeklyQi: _.gt(Number(myRow.weeklyQi) || 0),
+          date: _.gte(weekRange.weekStart),
         })
-        .count();
-      myRank = (Number(higherResp.total) || 0) + 1;
+        .limit(1000)
+        .get(),
+    ]);
+    const profileByOpenid = {};
+    for (const row of rankingResp.data || []) {
+      if (!row.openid) continue;
+      profileByOpenid[row.openid] = row;
     }
+    const dailyRecords = (dailyResp.data || []).filter((row) => row.date <= weekRange.weekEnd);
+    const rows = buildRowsFromDailyRecords(dailyRecords, profileByOpenid);
 
     return {
       success: true,
-      data: formatLeaderboard(resp.data || [], openid, limit, Date.now(), myRow, myRank),
+      data: formatLeaderboard(rows, openid, limit),
     };
   } catch (err) {
     return {
