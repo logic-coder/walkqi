@@ -114,9 +114,12 @@ test("realm page exposes weekly leaderboard tab and safe copy", () => {
   assert.match(js, /name:\s*"getWeeklyLeaderboard"/);
   assert.match(js, /data:\s*\{\s*limit:\s*10\s*\}/);
   assert.doesNotMatch(js, /limit:\s*20/);
-  assert.match(js, /rankDisplay:\s*`第 \$\{Number\(item\.rank\) \|\| 0\} 位`/);
-  assert.match(js, /rankText:\s*rank > 0 \? `第 \$\{rank\} 位` : "还需勤加修炼"/);
+  assert.match(js, /function formatLeaderboardRank\(rank\)/);
+  assert.match(js, /rankDisplay:\s*formatLeaderboardRank\(item\.rank\)/);
+  assert.match(js, /rankText:\s*rank > 0 \? formatLeaderboardRank\(rank\) : "还需勤加修炼"/);
   assert.match(js, /aliasText:\s*me\.alias \? `道号：\$\{me\.alias\}` : "道号：炼化后显化"/);
+  assert.doesNotMatch(js, /第 \$\{Number\(item\.rank\) \|\| 0\} 位/);
+  assert.doesNotMatch(js, /第 \$\{rank\} 位/);
   assert.doesNotMatch(js, /本周第 \$\{rank\} 名/);
   assert.doesNotMatch(js, /activeTitleName:\s*item\.activeTitleName/);
   assert.doesNotMatch(js, /activeTitleName:\s*me\.activeTitleName/);

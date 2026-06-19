@@ -166,10 +166,36 @@ function buildRareSecretScrolls(ownedRareTechniqueIds, activeRareTechniqueId, ra
   });
 }
 
+function formatLeaderboardRank(rank) {
+  const value = Math.trunc(Number(rank) || 0);
+  if (value <= 0) return "";
+  const digits = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+  const units = ["", "十", "百", "千"];
+  if (value >= 10000) return `第${value}`;
+
+  const chars = String(value).split("").map(Number);
+  let text = "";
+  let pendingZero = false;
+  chars.forEach((digit, index) => {
+    const unitIndex = chars.length - index - 1;
+    if (digit === 0) {
+      pendingZero = text.length > 0 && unitIndex > 0;
+      return;
+    }
+    if (pendingZero) {
+      text += "零";
+      pendingZero = false;
+    }
+    text += `${digits[digit]}${units[unitIndex]}`;
+  });
+  if (text.startsWith("一十")) text = text.slice(1);
+  return `第${text}`;
+}
+
 function buildLeaderboardRows(rows = []) {
   return rows.map((item) => ({
     rank: Number(item.rank) || 0,
-    rankDisplay: `第 ${Number(item.rank) || 0} 位`,
+    rankDisplay: formatLeaderboardRank(item.rank),
     alias: item.alias || "匿名同修",
     currentRealm: item.currentRealm || "未入境",
     weeklyQi: Number(item.weeklyQi) || 0,
@@ -192,7 +218,7 @@ function buildLeaderboardMe(me = {}) {
     weeklyValidSteps: Number(me.weeklyValidSteps) || 0,
     weeklyValidStepsDisplay: formatFriendlyNumber(me.weeklyValidSteps),
     aliasText: me.alias ? `道号：${me.alias}` : "道号：炼化后显化",
-    rankText: rank > 0 ? `第 ${rank} 位` : "还需勤加修炼",
+    rankText: rank > 0 ? formatLeaderboardRank(rank) : "还需勤加修炼",
   };
 }
 
