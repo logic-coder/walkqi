@@ -116,6 +116,8 @@ test("realm page exposes weekly leaderboard tab and safe copy", () => {
   assert.doesNotMatch(js, /limit:\s*20/);
   assert.match(js, /rankText:\s*rank > 0 \? `第 \$\{rank\} 名`/);
   assert.doesNotMatch(js, /本周第 \$\{rank\} 名/);
+  assert.doesNotMatch(js, /activeTitleName:\s*item\.activeTitleName/);
+  assert.doesNotMatch(js, /activeTitleName:\s*me\.activeTitleName/);
   assert.match(wxml, /我的名次/);
   assert.match(wxml, /同修排行 Top 10/);
   assert.match(wxml, /本周炼化后入榜/);
