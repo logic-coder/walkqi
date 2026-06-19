@@ -112,9 +112,16 @@ test("realm page exposes weekly leaderboard tab and safe copy", () => {
 
   assert.match(js, /id:\s*"leaderboard",\s*text:\s*"同修榜"/);
   assert.match(js, /name:\s*"getWeeklyLeaderboard"/);
-  assert.match(wxml, /本周同修榜/);
+  assert.match(js, /data:\s*\{\s*limit:\s*10\s*\}/);
+  assert.doesNotMatch(js, /limit:\s*20/);
+  assert.match(js, /rankText:\s*rank > 0 \? `第 \$\{rank\} 名`/);
+  assert.doesNotMatch(js, /本周第 \$\{rank\} 名/);
+  assert.match(wxml, /我的名次/);
+  assert.match(wxml, /同修排行 Top 10/);
   assert.match(wxml, /本周炼化后入榜/);
   assert.match(wxml, /本周灵气/);
+  assert.doesNotMatch(wxml, /按本周灵气排序/);
+  assert.doesNotMatch(wxml, /当前称号/);
   assert.match(wxss, /\.leaderboard-row\.mine/);
   for (const forbidden of ["好友", "真实昵称", "头像", "奖励", "助力", "已转发"]) {
     assert.equal(text.includes(forbidden), false, `leaderboard should not contain ${forbidden}`);

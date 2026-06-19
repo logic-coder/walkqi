@@ -638,13 +638,6 @@ button.title-badge {
   padding-top: 4rpx;
 }
 
-.leaderboard-note {
-  color: #5f7472;
-  font-size: 25rpx;
-  line-height: 1.4;
-  margin-top: 14rpx;
-}
-
 .leaderboard-list {
   display: flex;
   flex-direction: column;

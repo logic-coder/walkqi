@@ -191,7 +191,7 @@ function buildLeaderboardMe(me = {}) {
     weeklyQiDisplay: formatFriendlyNumber(me.weeklyQi),
     weeklyValidSteps: Number(me.weeklyValidSteps) || 0,
     weeklyValidStepsDisplay: formatFriendlyNumber(me.weeklyValidSteps),
-    rankText: rank > 0 ? `本周第 ${rank} 名` : "本周炼化后入榜",
+    rankText: rank > 0 ? `第 ${rank} 名` : "本周炼化后入榜",
   };
 }
 
@@ -421,7 +421,7 @@ Page({
     try {
       const resp = await wx.cloud.callFunction({
         name: "getWeeklyLeaderboard",
-        data: { limit: 20 },
+        data: { limit: 10 },
       });
       const result = resp.result || {};
       if (!result.success) {
