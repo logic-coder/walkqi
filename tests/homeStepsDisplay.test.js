@@ -13,7 +13,8 @@ test("home hero shows steps as the primary number without a duplicate small vali
 
   assert.match(wxml, /今日步数/);
   assert.doesNotMatch(wxml, /今日有效步数/);
-  assert.match(wxml, /<view class="steps-value">\{\{validStepsDisplay\}\}<\/view>/);
+  assert.match(wxml, /<view wx:else class="steps-value">\{\{validStepsDisplay\}\}<\/view>/);
+  assert.match(wxml, /wx:if="\{\{stepsPending\}\}" class="steps-value steps-value--pending">待同步/);
   assert.doesNotMatch(wxml, /<view class="steps-value">\{\{rawSteps\}\}<\/view>/);
   assert.doesNotMatch(wxml, /steps-sub/);
   assert.doesNotMatch(wxml, /有效 \{\{validSteps\}\} 步/);

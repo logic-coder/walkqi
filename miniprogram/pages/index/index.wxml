@@ -1,8 +1,11 @@
 <view class="page home-page">
   <view wx:if="{{needsWeRunAuth}}" class="werun-auth-guide">
-    <view class="werun-auth-copy">授权微信运动，开始步数修行</view>
-    <button wx:if="{{weRunAuthDenied}}" class="werun-auth-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">开启授权</button>
-    <button wx:else class="werun-auth-button" hover-class="soft-press" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">授权并同步</button>
+    <view class="werun-auth-copy">
+      <view>{{authGuideText}}</view>
+      <view class="werun-auth-detail">{{authGuideDetail}}</view>
+    </view>
+    <button wx:if="{{weRunAuthDenied}}" class="werun-auth-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">去开启</button>
+    <button wx:else class="werun-auth-button" hover-class="soft-press" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">授权并炼化</button>
   </view>
   <view class="cultivation-hero">
     <view class="hero-top">
@@ -15,13 +18,15 @@
     <view class="hero-main">
       <view class="steps-main">
         <view class="metric-label">今日步数</view>
-        <view class="steps-value">{{validStepsDisplay}}</view>
+        <view wx:if="{{stepsPending}}" class="steps-value steps-value--pending">待同步</view>
+        <view wx:else class="steps-value">{{validStepsDisplay}}</view>
       </view>
       <view class="qi-seal" bindtap="tapQiSeal" hover-class="qi-seal--pressed" role="button" aria-label="查看今日心诀">
         <text class="qi-seal__value">{{qiGainedDisplay}}</text>
         <text class="qi-seal__label">今日灵气</text>
       </view>
     </view>
+    <view wx:if="{{zeroStepsNotice}}" class="zero-steps-notice">{{zeroStepsNotice}}</view>
     <view class="qi-breakdown" wx:if="{{qiBreakdown.length}}">
       <text wx:for="{{qiBreakdown}}" wx:key="key">{{item.label}} {{item.value}}</text>
     </view>
@@ -131,11 +136,13 @@
 
   <view class="{{actionZoneClass}}">
     <view class="actions bottom-actions">
-      <button wx:if="{{weRunAuthDenied}}" class="primary-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">开启微信运动</button>
+      <button wx:if="{{weRunAuthDenied}}" class="primary-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">去开启权限</button>
+      <button wx:elif="{{needsWeRunAuth}}" class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">授权并炼化</button>
+      <button wx:elif="{{zeroStepsNotice}}" class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">同步步数</button>
       <button wx:else class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">
         同步步数并炼化
       </button>
-      <button class="secondary-button" hover-class="soft-press" disabled="{{loading}}" bindtap="goShare">
+      <button class="secondary-button" hover-class="soft-press" disabled="{{shareDisabled}}" bindtap="goShare">
         生成今日步数卡
       </button>
     </view>

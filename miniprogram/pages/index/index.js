@@ -4,7 +4,9 @@ const { buildAppMessageShare, buildTimelineShare } = require("../../utils/share"
 const { buildQiBreakdown } = require("../../utils/qiBreakdown");
 
 const HOME_PROFILE_CACHE_KEY = "homeProfileSnapshot";
-const HOME_AUTO_SYNC_ATTEMPT_KEY = "homeAutoSyncAttemptDate";
+const HOME_AUTO_SYNC_STATE_KEY = "homeAutoSyncState";
+const AUTO_SYNC_MAX_ATTEMPTS = 3;
+const AUTO_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const GENERIC_SYNC_RESULT_SUBTITLE = "今日步数，炼成修为";
 const MAJOR_REALM_BREAKTHROUGH_SUBTITLES = {
   筑基: "根基初稳，心息沉定",
@@ -68,8 +70,13 @@ Page({
     cloudNotReady: true,
     loading: false,
     syncDisabled: true,
+    shareDisabled: true,
     needsWeRunAuth: false,
     weRunAuthDenied: false,
+    authGuideText: "将今日步数炼成修为",
+    authGuideDetail: "需读取微信运动步数",
+    stepsPending: true,
+    zeroStepsNotice: "",
     today: "",
     rawSteps: 0,
     validSteps: 0,
@@ -142,10 +149,11 @@ Page({
     }, 1500);
 
     if (this.data.cloudReady && !this.data.loading) {
-      this.profileLoadTask = this.loadProfile();
-      await this.profileLoadTask;
-      if (!this.homeVisible) return;
-      // 自动同步延后，先显示缓存/资料，再后台同步
+      const authorizationTask = this.refreshWeRunAuthorization();
+      this.loadProfile();
+      const authorized = await authorizationTask;
+      if (!this.homeVisible || this.data.loading || authorized !== true) return;
+      // 只延后步数读取，授权引导不等待云端资料。
       this.autoSyncTimer = setTimeout(() => {
         this.tryAutoSyncOnOpen();
         this.autoSyncTimer = null;
@@ -202,6 +210,18 @@ Page({
   setToday() {
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    if (this.data.today && this.data.today !== today) {
+      this.profileRequestId = (this.profileRequestId || 0) + 1;
+      this.zeroStepsDate = "";
+      this.setData({
+        rawSteps: 0, validSteps: 0, validStepsDisplay: "--", stepsPending: true, shareDisabled: true,
+        qiGained: 0, qiGainedDisplay: "--", qiBreakdown: [], zeroStepsNotice: "",
+        hasEncounter: false, encounterTitle: "", encounterQi: 0,
+        hasLimitTip: false, limitTip: "", actionZoneClass: "home-action-zone",
+        syncResultHighlight: { ...DEFAULT_SYNC_RESULT_HIGHLIGHT },
+        showSyncResultPanel: false, showAutoSyncTip: false,
+      });
+    }
     this.setData({ today });
   },
 
@@ -224,32 +244,44 @@ Page({
     return true;
   },
 
-  async loadProfile() {
-    if (!this.checkCloudReady()) return;
-    this.setData({ loading: true, syncDisabled: true });
+  loadProfile() {
+    if (this.profileLoadTask) return this.profileLoadTask;
+    this.profileLoadTask = this.fetchProfile().finally(() => {
+      this.profileLoadTask = null;
+    });
+    return this.profileLoadTask;
+  },
+
+  async fetchProfile() {
+    if (!this.checkCloudReady()) return false;
+    const requestId = (this.profileRequestId || 0) + 1;
+    this.profileRequestId = requestId;
     try {
       const resp = await wx.cloud.callFunction({
         name: "getProfile",
         data: {},
       });
       const result = resp.result || {};
+      if (requestId !== this.profileRequestId) return false;
       if (!result.success) {
         throw new Error(result.errMsg || "读取失败");
       }
       this.applyProfile(result.data || {});
+      return true;
     } catch (err) {
+      if (requestId !== this.profileRequestId || this.data.loading) return false;
       wx.showToast({
         title: "读取修行状态失败",
         icon: "none",
       });
       console.error(err);
-    } finally {
-      this.setData({ loading: false, syncDisabled: !this.data.cloudReady });
+      return false;
     }
   },
 
   applyProfile(profile) {
     const todayRecord = profile.todayRecord || {};
+    const hasTodaySteps = Boolean(profile.todayRecord) || this.zeroStepsDate === this.data.today;
     const totalQi = Number(profile.totalQi) || 0;
     const progress = getRealmProgress(totalQi);
     const rawSteps = Number(todayRecord.rawSteps) || 0;
@@ -265,9 +297,12 @@ Page({
     const viewData = {
       rawSteps,
       validSteps,
-      validStepsDisplay: formatFriendlyNumber(validSteps),
+      validStepsDisplay: hasTodaySteps ? formatFriendlyNumber(validSteps) : "--",
+      stepsPending: !hasTodaySteps,
+      shareDisabled: this.data.loading || !hasTodaySteps,
+      zeroStepsNotice: !this.data.needsWeRunAuth && this.zeroStepsDate === this.data.today && rawSteps === 0 ? "已授权，今日暂无可炼化步数" : "",
       qiGained,
-      qiGainedDisplay: formatFriendlyNumber(qiGained),
+      qiGainedDisplay: hasTodaySteps ? formatFriendlyNumber(qiGained) : "--",
       qiBreakdown: buildQiBreakdown(todayRecord),
       totalQi,
       totalQiDisplay: formatFriendlyNumber(totalQi),
@@ -302,13 +337,18 @@ Page({
     };
 
     this.setData(viewData);
+    this.hasProfileSnapshot = true;
     this.cacheHomeProfile(viewData);
   },
 
   restoreCachedProfile() {
     const snapshot = wx.getStorageSync(HOME_PROFILE_CACHE_KEY);
     if (!snapshot || snapshot.date !== this.data.today || !snapshot.data) return;
-    this.setData(snapshot.data);
+    const stepsPending = typeof snapshot.data.stepsPending === "boolean"
+      ? snapshot.data.stepsPending : !(Number(snapshot.data.rawSteps) > 0);
+    this.setData({ ...snapshot.data, stepsPending, shareDisabled: this.data.loading || stepsPending });
+    this.hasProfileSnapshot = true;
+    if (snapshot.data.zeroStepsNotice) this.zeroStepsDate = this.data.today;
   },
 
   cacheHomeProfile(viewData) {
@@ -318,8 +358,7 @@ Page({
     });
   },
 
-  async tryAutoSyncOnOpen() {
-    if (!this.data.cloudReady || this.data.loading || !this.data.today) return;
+  async refreshWeRunAuthorization() {
     const authRevision = this.authRevision;
     let authSetting;
     try {
@@ -329,16 +368,36 @@ Page({
       authSetting = setting.authSetting || {};
     } catch (err) {
       console.error("读取微信运动授权状态失败", err);
-      return;
+      return null;
     }
     // 用户可能已手动同步、修改授权或离开首页，不让旧查询覆盖新状态。
-    if (authRevision !== this.authRevision || this.data.loading || this.homeVisible === false) return;
+    if (authRevision !== this.authRevision || this.data.loading || this.homeVisible === false) return null;
     const authorized = authSetting["scope.werun"];
     this.setWeRunAuthorization(authorized);
-    if (authorized !== true) return;
-    const lastAttemptDate = wx.getStorageSync(HOME_AUTO_SYNC_ATTEMPT_KEY);
-    if (lastAttemptDate === this.data.today) return;
-    wx.setStorageSync(HOME_AUTO_SYNC_ATTEMPT_KEY, this.data.today);
+    return authorized;
+  },
+
+  getAutoSyncState(date = this.data.today) {
+    const saved = wx.getStorageSync(HOME_AUTO_SYNC_STATE_KEY);
+    if (!saved || saved.date !== date) return { date, attempts: 0, lastAttemptAt: 0, completed: false };
+    return {
+      date,
+      attempts: Math.max(0, Math.floor(Number(saved.attempts) || 0)),
+      lastAttemptAt: Number(saved.lastAttemptAt) || 0,
+      completed: saved.completed === true,
+    };
+  },
+
+  async tryAutoSyncOnOpen() {
+    if (!this.data.cloudReady || this.data.loading || !this.data.today || this.homeVisible === false) return;
+    this.setToday();
+    const authorized = await this.refreshWeRunAuthorization();
+    if (authorized !== true || this.data.loading || this.homeVisible === false) return;
+    const state = this.getAutoSyncState();
+    const now = Date.now();
+    if (state.completed || state.attempts >= AUTO_SYNC_MAX_ATTEMPTS) return;
+    if (state.attempts > 0 && now - state.lastAttemptAt < AUTO_SYNC_COOLDOWN_MS) return;
+    wx.setStorageSync(HOME_AUTO_SYNC_STATE_KEY, { ...state, attempts: state.attempts + 1, lastAttemptAt: now });
     await this.syncAndCultivate({
       syncSource: "auto",
       showLoading: false,
@@ -352,6 +411,9 @@ Page({
     this.setData({
       needsWeRunAuth: authorized !== true,
       weRunAuthDenied: authorized === false,
+      authGuideText: authorized === false ? "微信运动权限未开启" : "将今日步数炼成修为",
+      authGuideDetail: authorized === false ? "可先浏览，随时开启" : "需读取微信运动步数",
+      zeroStepsNotice: authorized === true ? this.data.zeroStepsNotice : "",
     });
   },
 
@@ -360,8 +422,6 @@ Page({
     if (!authSetting) return;
     this.setWeRunAuthorization(authSetting["scope.werun"]);
     if (authSetting["scope.werun"] !== true) return;
-    // 返回首页可能正在刷新资料，等刷新完成再炼化，避免被 loading 拦截。
-    await this.profileLoadTask;
     if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
     await this.syncAndCultivate();
   },
@@ -494,6 +554,7 @@ Page({
 
   async syncAndCultivate(options = {}) {
     if (!this.checkCloudReady() || this.data.loading) return;
+    this.setToday();
     const syncSource = options.syncSource || "manual";
     const isManualSync = syncSource === "manual";
     const shouldShowLoading = options.showLoading !== false;
@@ -501,14 +562,11 @@ Page({
     if (isManualSync) {
       trackEvent("click_sync_steps", {}, "pages/index/index");
     }
-    const previousView = {
-      currentRealm: this.data.currentRealm,
-      techniqueDay: this.data.techniqueDay,
-      hasEncounter: this.data.hasEncounter,
-    };
+    const syncDate = this.data.today;
     this.setData({
       loading: true,
       syncDisabled: true,
+      shareDisabled: true,
       limitTip: "",
       hasLimitTip: false,
       showSyncResultPanel: false,
@@ -516,7 +574,7 @@ Page({
     });
     if (shouldShowLoading) {
       wx.showLoading({
-        title: "炼化中...",
+        title: "读取步数...",
         mask: true,
       });
     }
@@ -540,11 +598,44 @@ Page({
         throw new Error(syncResult.errMsg || "同步步数失败");
       }
 
-      const rawSteps = Number(syncResult.rawSteps) || 0;
+      const rawSteps = syncResult.rawSteps;
+      if (!Number.isSafeInteger(rawSteps) || rawSteps < 0) {
+        throw new Error("暂未读取到微信运动步数，请稍后重试。");
+      }
       trackEvent("sync_steps_success", {
         rawSteps,
         syncSource,
       }, "pages/index/index");
+      if (syncDate !== this.data.today) return;
+      if (rawSteps <= 0) {
+        this.zeroStepsDate = this.data.today;
+        if (this.data.validSteps > 0) {
+          this.setData({ zeroStepsNotice: "暂未读到新的步数，已保留今日记录" });
+        } else {
+          this.setData({
+            rawSteps: 0, validSteps: 0, validStepsDisplay: "0", stepsPending: false,
+            qiGained: 0, qiGainedDisplay: "0", qiBreakdown: [],
+            zeroStepsNotice: "已授权，今日暂无可炼化步数",
+          });
+        }
+        return;
+      }
+
+      // getProfile 也会创建用户；授权/读步数可以并行，建档与炼化不能并行写入。
+      const profileReady = this.profileLoadTask ? await this.profileLoadTask : true;
+      if (syncDate !== this.data.today) return;
+      if (!profileReady) {
+        throw new Error("暂时无法读取修行状态，请稍后重试。");
+      }
+      // 未载入资料时不推断旧功法/奇遇；突破前境界可由结算差额还原。
+      const previousView = {
+        currentRealm: this.hasProfileSnapshot ? this.data.currentRealm : "",
+        techniqueDay: this.hasProfileSnapshot ? this.data.techniqueDay : 7,
+        hasEncounter: this.hasProfileSnapshot ? this.data.hasEncounter : true,
+      };
+      // 从这里起，较早发出的资料请求不能覆盖本次结算结果。
+      this.profileRequestId = (this.profileRequestId || 0) + 1;
+      if (shouldShowLoading) wx.showLoading({ title: "炼化中...", mask: true });
       const cultivateResp = await wx.cloud.callFunction({
         name: "cultivateToday",
         data: {
@@ -562,8 +653,14 @@ Page({
         overLimit: Boolean(cultivateResult.overLimit),
         syncSource,
       }, "pages/index/index");
+      if (syncDate !== this.data.today) return;
+      if (!previousView.currentRealm) {
+        const beforeQi = Math.max(0, (Number(cultivateResult.data && cultivateResult.data.totalQi) || 0) - (Number(cultivateResult.deltaQi) || 0));
+        previousView.currentRealm = getRealmProgress(beforeQi).current.name;
+      }
+      this.zeroStepsDate = "";
       this.applyProfile(cultivateResult.data || {});
-      wx.setStorageSync(HOME_AUTO_SYNC_ATTEMPT_KEY, this.data.today);
+      wx.setStorageSync(HOME_AUTO_SYNC_STATE_KEY, { ...this.getAutoSyncState(syncDate), completed: true });
       const highlight = this.buildSyncResultHighlight({
         previousView,
         cultivateResult,
@@ -602,7 +699,7 @@ Page({
       if (shouldShowLoading) {
         wx.hideLoading();
       }
-      this.setData({ loading: false, syncDisabled: !this.data.cloudReady });
+      this.setData({ loading: false, syncDisabled: !this.data.cloudReady, shareDisabled: this.data.stepsPending });
     }
   },
 
@@ -628,7 +725,10 @@ Page({
   handleSyncError(err, options = {}) {
     const message = err && err.errMsg ? err.errMsg : String(err && err.message ? err.message : err);
     const needsAuth = Boolean(err && err.code === "WERUN_AUTH_DENIED") || message === "微信运动未授权";
-    if (needsAuth) this.setWeRunAuthorization(false);
+    if (needsAuth) {
+      this.setWeRunAuthorization(false);
+      return;
+    }
     if (options.showModal === false) {
       console.error(err);
       return;
@@ -637,12 +737,11 @@ Page({
       "暂未读取到微信运动步数，请稍后重试。",
       "微信运动数据中没有今日步数，请稍后重试。",
       "今日暂未读取到步数，行走后再来修行。",
+      "暂时无法读取修行状态，请稍后重试。",
     ];
     wx.showModal({
-      title: needsAuth ? "需要微信运动授权" : "同步失败",
-      content: needsAuth
-        ? "微信运动尚未授权。可在首页开启授权后，再同步今日步数。"
-        : (safeMessages.includes(message) ? message : "暂时无法同步步数，请稍后重试。"),
+      title: "同步失败",
+      content: safeMessages.includes(message) ? message : "暂时无法同步步数，请稍后重试。",
       showCancel: false,
     });
     console.error(err);
@@ -666,6 +765,7 @@ Page({
   },
 
   goShare() {
+    if (this.data.stepsPending || this.data.loading) return;
     this.saveShareSnapshot();
     wx.navigateTo({
       url: "/pages/share/share",

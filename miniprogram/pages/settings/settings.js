@@ -9,6 +9,7 @@ Page({
           "todayCultivation",
           "homeProfileSnapshot",
           "homeAutoSyncAttemptDate",
+          "homeAutoSyncState",
           "recentLogsSnapshot",
           "realmProfileSnapshot",
         ].forEach((key) => wx.removeStorageSync(key));

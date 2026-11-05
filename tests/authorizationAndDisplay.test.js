@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const { createRequire } = require("node:module");
 const { buildQiBreakdown } = require("../miniprogram/utils/qiBreakdown");
 
-const autoSyncKey = "homeAutoSyncAttemptDate";
+const autoSyncKey = "homeAutoSyncState";
 const profile = {
   totalQi: 991342,
   streakDays: 7,
@@ -22,6 +22,11 @@ function createPage(pageName = "index", permission) {
   const calls = { weRun: 0, cloud: [], modals: [], toasts: [], loading: [], events: [] };
   const timers = new Map();
   let nextTimer = 0;
+  let now = Date.now();
+  class TestDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  }
   const wx = {
     getStorageSync: (key) => storage.get(key),
     setStorageSync: (key, value) => storage.set(key, value),
@@ -51,13 +56,14 @@ function createPage(pageName = "index", permission) {
       ? { trackEvent: (...args) => calls.events.push(args) }
       : realRequire(id),
     console: { error: () => {} },
+    Date: TestDate,
     setTimeout: (fn) => { timers.set(++nextTimer, fn); return nextTimer; },
     clearTimeout: (id) => timers.delete(id),
   }, { filename: file });
   page.setData = (patch) => Object.assign(page.data, patch);
   page.setData({ cloudReady: true, cloudNotReady: false, syncDisabled: false });
   if (page.setToday) page.setToday();
-  return { page, wx, storage, calls, timers };
+  return { page, wx, storage, calls, timers, advanceClock: (ms) => { now += ms; } };
 }
 
 for (const permission of [undefined, false]) {
@@ -81,7 +87,8 @@ test("authorized auto sync settles only once a day without passive feedback", as
   await page.tryAutoSyncOnOpen();
   assert.equal(calls.weRun, 1);
   assert.deepEqual(calls.cloud.map(({ name }) => name), ["syncWeRunData", "cultivateToday"]);
-  assert.equal(storage.get(autoSyncKey), page.data.today);
+  assert.equal(storage.get(autoSyncKey).date, page.data.today);
+  assert.equal(storage.get(autoSyncKey).completed, true);
   assert.equal(page.data.needsWeRunAuth, false);
   assert.equal(calls.modals.length + calls.toasts.length + calls.loading.length, 0);
   assert.equal(calls.events.some(([event]) => event === "click_sync_steps"), false);
@@ -90,7 +97,7 @@ test("authorized auto sync settles only once a day without passive feedback", as
 
 test("permission revocation is visible even if today's auto attempt was already recorded", async () => {
   const { page, storage, calls } = createPage("index", false);
-  storage.set(autoSyncKey, page.data.today);
+  storage.set(autoSyncKey, { date: page.data.today, completed: true });
   await page.tryAutoSyncOnOpen();
   assert.equal(page.data.weRunAuthDenied, true);
   assert.equal(calls.weRun, 0);
@@ -114,7 +121,8 @@ test("manual first sync authorizes, settles and persists the correct reward brea
   assert.equal(page.data.totalQiDisplay, "99.1万");
   assert.equal(page.data.streakDays, 7);
   assert.equal(page.data.maxStreakDays, 47);
-  assert.equal(storage.get(autoSyncKey), page.data.today);
+  assert.equal(storage.get(autoSyncKey).date, page.data.today);
+  assert.equal(storage.get(autoSyncKey).completed, true);
   assert.deepEqual(page.data.qiBreakdown, buildQiBreakdown(profile.todayRecord));
   assert.deepEqual(storage.get("homeProfileSnapshot").data.qiBreakdown, page.data.qiBreakdown);
   assert.equal(storage.get("todayCultivation").qiGained, 6842);
@@ -131,7 +139,9 @@ test("denied manual permission shows a recovery entry and can sync after setting
   assert.equal(page.data.weRunAuthDenied, true);
   assert.equal(calls.cloud.length, 0);
   assert.equal(storage.has(autoSyncKey), false);
-  assert.equal(calls.modals[0].title, "需要微信运动授权");
+  assert.equal(calls.modals.length, 0);
+  assert.equal(calls.toasts.length, 0);
+  assert.equal(page.data.authGuideDetail, "可先浏览，随时开启");
   wx.getWeRunData = grantedWeRun;
   await page.onWeRunSettingsChanged({ detail: { authSetting: { "scope.werun": true } } });
   assert.equal(calls.weRun, 1);
@@ -147,23 +157,274 @@ test("returning from settings without permission does not sync or loop a prompt"
   assert.equal(page.data.weRunAuthDenied, true);
 });
 
-test("settings authorization waits for the returning home profile before syncing", async () => {
+test("settings authorization reads steps immediately but waits for profile creation before settlement", async () => {
   const { page, wx, calls } = createPage();
   let finishProfile;
   const callFunction = wx.cloud.callFunction;
   wx.cloud.callFunction = (request) => request.name === "getProfile"
-    ? new Promise((resolve) => { finishProfile = () => resolve({ result: { success: true, data: profile } }); })
+    ? new Promise((resolve) => { finishProfile = () => resolve({ result: { success: true, data: {} } }); })
     : callFunction(request);
   const showing = page.onShow();
   const restoring = page.onWeRunSettingsChanged({ detail: { authSetting: { "scope.werun": true } } });
   assert.equal(page.data.loading, true);
-  assert.equal(calls.weRun, 0);
-  finishProfile();
+  assert.equal(calls.weRun, 1);
   await showing;
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  assert.equal(calls.cloud.some(({ name }) => name === "cultivateToday"), false);
+  finishProfile();
   await restoring;
   assert.equal(calls.weRun, 1);
+  assert.equal(page.data.totalQi, 991342);
+  assert.equal(page.data.validSteps, 5089);
   assert.equal(page.data.loading, false);
   page.onHide();
+});
+
+test("first-visit permission guide and authorization button do not wait for profile loading", async () => {
+  const { page, wx, calls } = createPage();
+  let finishProfile;
+  const cloud = wx.cloud.callFunction;
+  wx.cloud.callFunction = (request) => request.name === "getProfile"
+    ? new Promise((resolve) => { finishProfile = () => resolve({ result: { success: true, data: {} } }); })
+    : cloud(request);
+  await page.onShow();
+  assert.equal(page.data.needsWeRunAuth, true);
+  assert.equal(page.data.syncDisabled, false);
+  assert.equal(page.data.loading, false);
+  assert.equal(page.data.stepsPending, true);
+  assert.equal(page.data.shareDisabled, true);
+  const syncing = page.syncAndCultivate();
+  assert.equal(calls.weRun, 1);
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  assert.equal(calls.cloud.some(({ name }) => name === "cultivateToday"), false);
+  finishProfile();
+  await syncing;
+  assert.equal(page.data.qiGained, 6842);
+  page.onHide();
+});
+
+test("failed profile initialization does not race cultivation or mark the day complete", async () => {
+  const { page, wx, calls } = createPage();
+  let rejectProfile;
+  const cloud = wx.cloud.callFunction;
+  wx.cloud.callFunction = (request) => request.name === "getProfile"
+    ? new Promise((resolve, reject) => { rejectProfile = reject; }) : cloud(request);
+  const refreshing = page.loadProfile();
+  const syncing = page.syncAndCultivate();
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  rejectProfile(new Error("profile timeout"));
+  await refreshing;
+  await syncing;
+  assert.equal(calls.toasts.filter(({ icon }) => icon === "none").length, 0);
+  assert.equal(calls.cloud.some(({ name }) => name === "cultivateToday"), false);
+  assert.equal(calls.modals[0].content, "暂时无法读取修行状态，请稍后重试。");
+  assert.equal(page.getAutoSyncState().completed, false);
+});
+
+test("concurrent profile refreshes reuse a single request to avoid duplicate initialization", async () => {
+  const { page, wx } = createPage();
+  const replies = [];
+  wx.cloud.callFunction = () => new Promise((resolve) => replies.push(resolve));
+  const older = page.loadProfile();
+  const newer = page.loadProfile();
+  assert.equal(older, newer);
+  assert.equal(replies.length, 1);
+  replies[0]({ result: { success: true, data: profile } });
+  await older;
+  await newer;
+  assert.equal(page.data.totalQi, 991342);
+});
+
+test("missing today's record is pending, not a confirmed zero, including legacy snapshots", () => {
+  const { page, storage, wx } = createPage();
+  page.applyProfile({ totalQi: 1000 });
+  assert.equal(page.data.stepsPending, true);
+  assert.equal(page.data.validStepsDisplay, "--");
+  assert.equal(page.data.shareDisabled, true);
+  wx.navigateTo = () => assert.fail("pending steps must not produce a card");
+  page.goShare();
+  assert.equal(storage.has("todayCultivation"), false);
+  storage.set("homeProfileSnapshot", { date: page.data.today, data: { rawSteps: 0, validStepsDisplay: "0" } });
+  page.restoreCachedProfile();
+  assert.equal(page.data.stepsPending, true);
+  storage.set("homeProfileSnapshot", { date: page.data.today, data: { rawSteps: 500, validStepsDisplay: "500" } });
+  page.restoreCachedProfile();
+  assert.equal(page.data.stepsPending, false);
+  assert.equal(page.data.shareDisabled, false);
+});
+
+test("authorized zero steps are a normal state without settlement, modal or daily completion", async () => {
+  const { page, wx, calls, storage } = createPage();
+  page.applyProfile({ totalQi: 2000, streakDays: 3 });
+  const before = { totalQi: page.data.totalQi, streakDays: page.data.streakDays };
+  const cloud = wx.cloud.callFunction;
+  wx.cloud.callFunction = (request) => request.name === "syncWeRunData"
+    ? Promise.resolve({ result: { success: true, rawSteps: 0 } }) : cloud(request);
+  await page.syncAndCultivate();
+  assert.equal(page.data.stepsPending, false);
+  assert.equal(page.data.validStepsDisplay, "0");
+  assert.equal(page.data.zeroStepsNotice, "已授权，今日暂无可炼化步数");
+  assert.equal(page.data.totalQi, before.totalQi);
+  assert.equal(page.data.streakDays, before.streakDays);
+  assert.equal(calls.cloud.some(({ name }) => name === "cultivateToday"), false);
+  assert.equal(calls.modals.length + calls.toasts.length, 0);
+  assert.equal(storage.has(autoSyncKey), false);
+  assert.equal(calls.events.some(([event]) => event === "cultivate_success" || event === "sync_steps_fail"), false);
+  page.applyProfile({ totalQi: 2000, streakDays: 3 });
+  assert.equal(page.data.stepsPending, false);
+  assert.equal(page.data.validStepsDisplay, "0");
+  page.setWeRunAuthorization(false);
+  assert.equal(page.data.zeroStepsNotice, "");
+});
+
+test("a later zero reading does not erase already cultivated steps or qi", async () => {
+  const { page, wx, calls } = createPage();
+  page.applyProfile(profile);
+  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0 } });
+  await page.syncAndCultivate();
+  assert.equal(page.data.validSteps, 5089);
+  assert.equal(page.data.qiGained, 6842);
+  assert.equal(page.data.zeroStepsNotice, "暂未读到新的步数，已保留今日记录");
+  assert.equal(calls.modals.length, 0);
+});
+
+test("malformed step responses are not presented as successful zero readings", async () => {
+  for (const rawSteps of [undefined, null, "", -1, NaN, 1.5]) {
+    const { page, wx, calls } = createPage();
+    wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps } });
+    await page.syncAndCultivate();
+    assert.equal(page.data.stepsPending, true);
+    assert.equal(page.data.zeroStepsNotice, "");
+    assert.equal(calls.modals.length, 1);
+  }
+});
+
+test("transient auto failures respect cooldown and a daily three-attempt cap", async () => {
+  const { page, wx, calls, storage, advanceClock, timers } = createPage("index", true);
+  let reads = 0;
+  wx.getWeRunData = ({ fail }) => { reads += 1; fail({ errMsg: "getWeRunData:fail network error" }); };
+  await page.tryAutoSyncOnOpen();
+  await page.tryAutoSyncOnOpen();
+  advanceClock(5 * 60000 - 1);
+  await page.tryAutoSyncOnOpen();
+  assert.equal(reads, 1);
+  advanceClock(1);
+  await page.tryAutoSyncOnOpen();
+  assert.equal(reads, 2);
+  advanceClock(5 * 60000);
+  await page.tryAutoSyncOnOpen();
+  advanceClock(5 * 60000);
+  await page.tryAutoSyncOnOpen();
+  assert.equal(reads, 3);
+  assert.equal(storage.get(autoSyncKey).attempts, 3);
+  assert.equal(storage.get(autoSyncKey).completed, false);
+  assert.equal(calls.modals.length + calls.toasts.length, 0);
+  assert.equal(timers.size, 0, "retries must not schedule background polling");
+});
+
+test("manual retry bypasses the auto cap and successful retry prevents more automatic reads", async () => {
+  const { page, wx, calls, storage } = createPage("index", true);
+  storage.set(autoSyncKey, { date: page.data.today, attempts: 3, lastAttemptAt: Date.now(), completed: false });
+  await page.tryAutoSyncOnOpen();
+  assert.equal(calls.weRun, 0);
+  await page.syncAndCultivate();
+  assert.equal(calls.weRun, 1);
+  assert.equal(storage.get(autoSyncKey).completed, true);
+  await page.tryAutoSyncOnOpen();
+  assert.equal(calls.weRun, 1);
+});
+
+test("zero-step auto reads remain eligible for a later retry with positive steps", async () => {
+  const { page, wx, calls, storage, advanceClock } = createPage("index", true);
+  const cloud = wx.cloud.callFunction;
+  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0 } });
+  await page.tryAutoSyncOnOpen();
+  assert.equal(storage.get(autoSyncKey).completed, false);
+  assert.equal(page.data.zeroStepsNotice, "已授权，今日暂无可炼化步数");
+  advanceClock(5 * 60000);
+  wx.cloud.callFunction = cloud;
+  await page.tryAutoSyncOnOpen();
+  assert.equal(calls.weRun, 2);
+  assert.equal(storage.get(autoSyncKey).completed, true);
+  assert.equal(page.data.zeroStepsNotice, "");
+  assert.equal(page.data.qiGained, 6842);
+});
+
+test("a new day resets auto limits and does not retain yesterday's steps on a zero reading", async () => {
+  const { page, wx, storage, advanceClock } = createPage("index", true);
+  page.applyProfile(profile);
+  const yesterday = page.data.today;
+  storage.set(autoSyncKey, { date: yesterday, attempts: 3, completed: true });
+  advanceClock(24 * 60 * 60000);
+  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0 } });
+  await page.tryAutoSyncOnOpen();
+  assert.notEqual(page.data.today, yesterday);
+  assert.equal(page.data.validSteps, 0);
+  assert.equal(page.data.qiGained, 0);
+  assert.equal(page.data.totalQi, 991342);
+  assert.equal(storage.get(autoSyncKey).attempts, 1);
+  assert.equal(storage.get(autoSyncKey).completed, false);
+});
+
+test("legacy attempt-only markers cannot suppress the new retry flow", async () => {
+  const { page, calls, storage } = createPage("index", true);
+  storage.set("homeAutoSyncAttemptDate", page.data.today);
+  await page.tryAutoSyncOnOpen();
+  assert.equal(calls.weRun, 1);
+  assert.equal(storage.get(autoSyncKey).completed, true);
+});
+
+test("concurrent automatic checks and repeated manual taps only settle once", async () => {
+  const { page, wx, calls, storage } = createPage("index", true);
+  let finishReading;
+  wx.getWeRunData = ({ success }) => { calls.weRun += 1; finishReading = () => success({ cloudID: "test" }); };
+  const first = page.tryAutoSyncOnOpen();
+  const second = page.tryAutoSyncOnOpen();
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  assert.equal(calls.weRun, 1);
+  await page.syncAndCultivate();
+  assert.equal(calls.weRun, 1);
+  finishReading();
+  await first;
+  await second;
+  assert.equal(calls.cloud.filter(({ name }) => name === "cultivateToday").length, 1);
+  assert.equal(storage.get(autoSyncKey).attempts, 1);
+});
+
+test("an auto check overtaken by manual sync does not consume its retry budget", async () => {
+  const { page, storage, calls } = createPage("index", true);
+  page.refreshWeRunAuthorization = async () => {
+    page.setData({ loading: true });
+    return true;
+  };
+  await page.tryAutoSyncOnOpen();
+  assert.equal(storage.has(autoSyncKey), false);
+  assert.equal(calls.weRun, 0);
+});
+
+test("a delayed profile after a zero reading cannot turn zero back into pending", async () => {
+  const { page, wx } = createPage();
+  let finishProfile;
+  wx.cloud.callFunction = ({ name }) => name === "getProfile"
+    ? new Promise((resolve) => { finishProfile = resolve; })
+    : Promise.resolve({ result: { success: true, rawSteps: 0 } });
+  const refresh = page.loadProfile();
+  await page.syncAndCultivate();
+  finishProfile({ result: { success: true, data: { totalQi: 2000 } } });
+  await refresh;
+  assert.equal(page.data.stepsPending, false);
+  assert.equal(page.data.validStepsDisplay, "0");
+  assert.equal(page.data.zeroStepsNotice, "已授权，今日暂无可炼化步数");
+  assert.equal(page.data.totalQi, 2000);
+});
+
+test("sync before initial profile uses actual qi delta, not a fictitious first-realm breakthrough", async () => {
+  const { page, calls } = createPage();
+  await page.syncAndCultivate();
+  assert.equal(page.data.syncResultHighlight.type, "steps");
+  assert.equal(page.data.showSyncResultPanel, false);
+  assert.equal(calls.loading[0].title, "读取步数...");
+  assert.equal(calls.loading[1].title, "炼化中...");
 });
 
 test("authorization lost between auto check and read stays silent and updates the recovery entry", async () => {

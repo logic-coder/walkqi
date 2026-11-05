@@ -33,6 +33,21 @@
   min-width: 0;
 }
 
+.werun-auth-detail {
+  color: #5f7472;
+  font-size: 24rpx;
+  margin-top: 4rpx;
+}
+
+.zero-steps-notice {
+  color: #45645e;
+  font-size: 25rpx;
+  line-height: 1.5;
+  margin-top: 14rpx;
+  position: relative;
+  z-index: 1;
+}
+
 .werun-auth-button {
   color: #0f7968;
   flex-shrink: 0;
@@ -141,6 +156,11 @@
   font-weight: 900;
   line-height: 1;
   margin-top: 10rpx;
+}
+
+.steps-value--pending {
+  font-size: 36rpx;
+  line-height: 70rpx;
 }
 
 .qi-seal {
@@ -724,6 +744,11 @@
 
   .steps-value {
     font-size: 66rpx;
+  }
+
+  .steps-value--pending {
+    font-size: 36rpx;
+    line-height: 66rpx;
   }
 
   .qi-seal {
