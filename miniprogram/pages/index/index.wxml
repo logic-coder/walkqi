@@ -1,4 +1,9 @@
 <view class="page home-page">
+  <view wx:if="{{needsWeRunAuth}}" class="werun-auth-guide">
+    <view class="werun-auth-copy">授权微信运动，开始步数修行</view>
+    <button wx:if="{{weRunAuthDenied}}" class="werun-auth-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">开启授权</button>
+    <button wx:else class="werun-auth-button" hover-class="soft-press" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">授权并同步</button>
+  </view>
   <view class="cultivation-hero">
     <view class="hero-top">
       <view>
@@ -14,8 +19,11 @@
       </view>
       <view class="qi-seal" bindtap="tapQiSeal" hover-class="qi-seal--pressed" role="button" aria-label="查看今日心诀">
         <text class="qi-seal__value">{{qiGainedDisplay}}</text>
-        <text class="qi-seal__label">今日炼化</text>
+        <text class="qi-seal__label">今日灵气</text>
       </view>
+    </view>
+    <view class="qi-breakdown" wx:if="{{qiBreakdown.length}}">
+      <text wx:for="{{qiBreakdown}}" wx:key="key">{{item.label}} {{item.value}}</text>
     </view>
     <view class="title-strip">
       <text class="title-strip-label">{{titleStripLabel}}</text>
@@ -30,7 +38,7 @@
     </view>
     <view class="quick-item">
       <view class="quick-label">累计灵气</view>
-      <view class="quick-value">{{totalQiDisplay}}<text> 缕</text></view>
+      <view class="quick-value">{{totalQiDisplay}}</view>
     </view>
     <view class="quick-item">
       <view class="quick-label">最高连续</view>
@@ -123,7 +131,8 @@
 
   <view class="{{actionZoneClass}}">
     <view class="actions bottom-actions">
-      <button class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">
+      <button wx:if="{{weRunAuthDenied}}" class="primary-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">开启微信运动</button>
+      <button wx:else class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">
         同步步数并炼化
       </button>
       <button class="secondary-button" hover-class="soft-press" disabled="{{loading}}" bindtap="goShare">

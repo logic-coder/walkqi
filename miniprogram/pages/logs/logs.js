@@ -7,19 +7,24 @@ function todayKey() {
 }
 
 function buildLogViews(items = []) {
-  return items.map((item) => ({
-    ...item,
-    displayDateLabel: item.dateLabel || item.date,
-    displayRawSteps: formatFriendlyNumber(item.rawSteps),
-    displayQiGained: formatFriendlyNumber(item.qiGained),
-    displayBaseQi: formatFriendlyNumber(Number(item.baseQi) || Number(item.qiGained) || 0),
-    hasRareBonusQi: Number(item.rareBonusQi) > 0,
-    hasNormalTechniqueRewardQi: Number(item.normalTechniqueRewardQi) > 0,
-    hasSmallCycleRewardQi: Number(item.smallCycleRewardQi) > 0,
-    hasEncounterQi: Number(item.encounterQi) > 0,
-    hasEncounter: Boolean(item.encounter),
-    encounterTitle: item.encounter ? item.encounter.title : "",
-  }));
+  return items.map((item) => {
+    const shortDate = /^\d{4}-\d{2}-\d{2}$/.test(item.date || "") ? item.date.slice(5).replace("-", "/") : "--";
+    const relativeLabel = ["今天", "昨天"].includes(item.dateLabel) ? item.dateLabel : "";
+    return {
+      ...item,
+      displayDateLabel: relativeLabel || shortDate,
+      displayShortDate: relativeLabel ? shortDate : "",
+      displayRawSteps: formatFriendlyNumber(item.rawSteps),
+      displayQiGained: formatFriendlyNumber(item.qiGained),
+      displayBaseQi: formatFriendlyNumber(Number(item.baseQi) || Number(item.qiGained) || 0),
+      hasRareBonusQi: Number(item.rareBonusQi) > 0,
+      hasNormalTechniqueRewardQi: Number(item.normalTechniqueRewardQi) > 0,
+      hasSmallCycleRewardQi: Number(item.smallCycleRewardQi) > 0,
+      hasEncounterQi: Number(item.encounterQi) > 0,
+      hasEncounter: Boolean(item.encounter),
+      encounterTitle: item.encounter ? item.encounter.title : "",
+    };
+  });
 }
 
 Page({
@@ -88,7 +93,7 @@ Page({
   restoreCachedLogs() {
     const snapshot = wx.getStorageSync(RECENT_LOGS_CACHE_KEY);
     if (!snapshot || snapshot.date !== todayKey() || !snapshot.data) return;
-    this.setData(snapshot.data);
+    this.setData({ ...snapshot.data, logs: buildLogViews(snapshot.data.logs || []) });
   },
 
   cacheLogs(viewData) {

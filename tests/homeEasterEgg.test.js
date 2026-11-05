@@ -37,7 +37,7 @@ test("home qi seal shows a local heart tip instead of navigating away", () => {
   assert.match(indexWxml, /bindtap="tapQiSeal"/);
   assert.match(indexWxml, /aria-label="查看今日心诀"/);
   assert.match(indexWxml, /class="qi-seal__value"\>\{\{qiGainedDisplay\}\}/);
-  assert.match(indexWxml, /class="qi-seal__label"\>今日炼化/);
+  assert.match(indexWxml, /class="qi-seal__label"\>今日灵气/);
   assert.match(indexJs, /const HEART_TIPS = \[/);
   assert.match(indexJs, /function formatHeartTip/);
   assert.match(indexJs, /titleStripLabel:\s*"当前称号"/);
@@ -62,8 +62,7 @@ test("qi seal uses the original circular marker style without furnace line art",
   const qiSealWxml = firstMatch(indexWxml, /<view class="qi-seal"[\s\S]*?<\/view>/, "qi seal block");
 
   assert.doesNotMatch(indexWxml, /炉耳/);
-  assert.match(qiSealWxml, /今日炼化/);
-  assert.doesNotMatch(qiSealWxml, /灵气<\/text>/);
+  assert.match(qiSealWxml, /今日灵气/);
   assert.match(indexWxss, /\.qi-seal\s*{/);
   assert.match(indexWxss, /\.qi-seal--pressed/);
   assert.match(indexWxss, /border-radius:\s*50%/);

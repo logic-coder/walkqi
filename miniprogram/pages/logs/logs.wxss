@@ -86,6 +86,7 @@
 .date {
   color: #14735f;
   font-size: 29rpx;
+  white-space: nowrap;
 }
 
 .date-full {
@@ -93,6 +94,7 @@
   font-size: 23rpx;
   font-variant-numeric: tabular-nums;
   margin-top: 6rpx;
+  white-space: nowrap;
 }
 
 .log-main {

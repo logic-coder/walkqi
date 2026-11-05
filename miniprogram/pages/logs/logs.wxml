@@ -24,15 +24,15 @@
       </view>
       <view class="log-date">
         <view class="date">{{item.displayDateLabel}}</view>
-        <view class="date-full">{{item.date}}</view>
+        <view wx:if="{{item.displayShortDate}}" class="date-full">{{item.displayShortDate}}</view>
       </view>
       <view class="log-main">
         <view class="log-number">{{item.displayRawSteps}}<text> 步</text></view>
-        <view class="log-sub">共得 {{item.displayQiGained}} 缕</view>
+        <view class="log-sub">共得 {{item.displayQiGained}} 灵气</view>
         <view class="log-breakdown">
           <text>基础 {{item.displayBaseQi}}</text>
-          <text wx:if="{{item.hasRareBonusQi}}">功法 +{{item.rareBonusQi}}</text>
-          <text wx:if="{{item.hasNormalTechniqueRewardQi}}">七日 +{{item.normalTechniqueRewardQi}}</text>
+          <text wx:if="{{item.hasRareBonusQi}}">功法加成 +{{item.rareBonusQi}}</text>
+          <text wx:if="{{item.hasNormalTechniqueRewardQi}}">修成奖励 +{{item.normalTechniqueRewardQi}}</text>
           <text wx:if="{{item.hasSmallCycleRewardQi}}">小周天 +{{item.smallCycleRewardQi}}</text>
           <text wx:if="{{item.hasEncounterQi}}">奇遇 +{{item.encounterQi}}</text>
         </view>

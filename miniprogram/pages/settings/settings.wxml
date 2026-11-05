@@ -13,8 +13,9 @@
 
   <view class="section-title">微信运动授权说明</view>
   <view class="info-block surface">
-    <view class="info-text">点击“同步步数并炼化”时，会请求微信运动授权。</view>
-    <view class="info-text">拒绝授权后，将无法把今日步数转化为修行进度。</view>
+    <view class="info-text">首次同步需授权微信运动。未授权时，不会自动读取步数。</view>
+    <view class="info-text">授权后，每天打开首页会尝试自动同步，也可点击“同步步数并炼化”。</view>
+    <view class="info-text">拒绝授权后，可从首页重新开启微信运动权限。</view>
   </view>
 
   <view class="section-title">数据操作</view>

@@ -16,6 +16,54 @@
   position: relative;
 }
 
+.werun-auth-guide {
+  align-items: center;
+  border-bottom: 1rpx solid rgba(27, 167, 132, 0.24);
+  display: flex;
+  gap: 16rpx;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+  padding-bottom: 12rpx;
+}
+
+.werun-auth-copy {
+  color: #17443b;
+  font-size: 26rpx;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.werun-auth-button {
+  color: #0f7968;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 80rpx;
+  min-height: 80rpx;
+  padding: 0 12rpx;
+}
+
+.werun-auth-button[disabled] {
+  opacity: 0.55;
+}
+
+.qi-breakdown {
+  color: #45645e;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 24rpx;
+  font-variant-numeric: tabular-nums;
+  gap: 6rpx 18rpx;
+  line-height: 1.5;
+  margin-top: 14rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.qi-breakdown text {
+  white-space: nowrap;
+}
+
 .cultivation-hero::after {
   background: rgba(198, 215, 219, 0.72);
   content: "";

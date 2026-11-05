@@ -37,13 +37,6 @@ function findStepInfoList(input, depth = 0) {
   return null;
 }
 
-function describeShape(input) {
-  if (!input || typeof input !== "object") return String(typeof input);
-  const keys = Object.keys(input).slice(0, 10);
-  const dataKeys = input.data && typeof input.data === "object" ? Object.keys(input.data).slice(0, 10) : [];
-  return JSON.stringify({ keys, dataKeys });
-}
-
 exports.main = async (event) => {
   try {
     const stepInfoList = findStepInfoList(event) || [];
@@ -51,7 +44,7 @@ exports.main = async (event) => {
     if (!Array.isArray(stepInfoList) || stepInfoList.length === 0) {
       return {
         success: false,
-        errMsg: `未读取到微信运动步数，请确认已授权微信运动并已重新部署 syncWeRunData。数据结构：${describeShape(event)}`,
+        errMsg: "暂未读取到微信运动步数，请稍后重试。",
       };
     }
 
@@ -71,9 +64,10 @@ exports.main = async (event) => {
       rawSteps,
     };
   } catch (err) {
+    console.error("读取微信运动步数失败", err);
     return {
       success: false,
-      errMsg: err.message || String(err),
+      errMsg: "暂未读取到微信运动步数，请稍后重试。",
     };
   }
 };

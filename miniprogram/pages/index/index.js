@@ -1,6 +1,7 @@
 const { calcQi, formatFriendlyNumber, getRealmGroup, getRealmProgress } = require("../../utils/cultivation");
 const { trackEvent } = require("../../utils/analytics");
 const { buildAppMessageShare, buildTimelineShare } = require("../../utils/share");
+const { buildQiBreakdown } = require("../../utils/qiBreakdown");
 
 const HOME_PROFILE_CACHE_KEY = "homeProfileSnapshot";
 const HOME_AUTO_SYNC_ATTEMPT_KEY = "homeAutoSyncAttemptDate";
@@ -67,12 +68,15 @@ Page({
     cloudNotReady: true,
     loading: false,
     syncDisabled: true,
+    needsWeRunAuth: false,
+    weRunAuthDenied: false,
     today: "",
     rawSteps: 0,
     validSteps: 0,
     validStepsDisplay: "--",
     qiGained: 0,
     qiGainedDisplay: "--",
+    qiBreakdown: [],
     totalQi: 0,
     totalQiDisplay: "--",
     currentRealm: "炼气一层",
@@ -125,6 +129,8 @@ Page({
   },
 
   async onShow() {
+    this.homeVisible = true;
+    this.setToday();
     // 清理上一轮残留的启动期 timer，防止快速切换 tab 导致任务堆积
     if (this.openHomeTrackTimer) clearTimeout(this.openHomeTrackTimer);
     if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
@@ -135,8 +141,10 @@ Page({
       this.openHomeTrackTimer = null;
     }, 1500);
 
-    if (this.data.cloudReady) {
-      await this.loadProfile();
+    if (this.data.cloudReady && !this.data.loading) {
+      this.profileLoadTask = this.loadProfile();
+      await this.profileLoadTask;
+      if (!this.homeVisible) return;
       // 自动同步延后，先显示缓存/资料，再后台同步
       this.autoSyncTimer = setTimeout(() => {
         this.tryAutoSyncOnOpen();
@@ -146,12 +154,14 @@ Page({
   },
 
   onHide() {
+    this.homeVisible = false;
     this.clearQiTitleTimer();
     if (this.openHomeTrackTimer) clearTimeout(this.openHomeTrackTimer);
     if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
   },
 
   onUnload() {
+    this.homeVisible = false;
     this.clearQiTitleTimer();
     if (this.openHomeTrackTimer) clearTimeout(this.openHomeTrackTimer);
     if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
@@ -258,6 +268,7 @@ Page({
       validStepsDisplay: formatFriendlyNumber(validSteps),
       qiGained,
       qiGainedDisplay: formatFriendlyNumber(qiGained),
+      qiBreakdown: buildQiBreakdown(todayRecord),
       totalQi,
       totalQiDisplay: formatFriendlyNumber(totalQi),
       currentRealm: profile.currentRealm || progress.current.name,
@@ -309,6 +320,22 @@ Page({
 
   async tryAutoSyncOnOpen() {
     if (!this.data.cloudReady || this.data.loading || !this.data.today) return;
+    const authRevision = this.authRevision;
+    let authSetting;
+    try {
+      const setting = await new Promise((resolve, reject) => {
+        wx.getSetting({ success: resolve, fail: reject });
+      });
+      authSetting = setting.authSetting || {};
+    } catch (err) {
+      console.error("读取微信运动授权状态失败", err);
+      return;
+    }
+    // 用户可能已手动同步、修改授权或离开首页，不让旧查询覆盖新状态。
+    if (authRevision !== this.authRevision || this.data.loading || this.homeVisible === false) return;
+    const authorized = authSetting["scope.werun"];
+    this.setWeRunAuthorization(authorized);
+    if (authorized !== true) return;
     const lastAttemptDate = wx.getStorageSync(HOME_AUTO_SYNC_ATTEMPT_KEY);
     if (lastAttemptDate === this.data.today) return;
     wx.setStorageSync(HOME_AUTO_SYNC_ATTEMPT_KEY, this.data.today);
@@ -316,8 +343,27 @@ Page({
       syncSource: "auto",
       showLoading: false,
       showToast: false,
-      showErrorModal: true,
+      showErrorModal: false,
     });
+  },
+
+  setWeRunAuthorization(authorized) {
+    this.authRevision = (this.authRevision || 0) + 1;
+    this.setData({
+      needsWeRunAuth: authorized !== true,
+      weRunAuthDenied: authorized === false,
+    });
+  },
+
+  async onWeRunSettingsChanged(event) {
+    const authSetting = event.detail && event.detail.authSetting;
+    if (!authSetting) return;
+    this.setWeRunAuthorization(authSetting["scope.werun"]);
+    if (authSetting["scope.werun"] !== true) return;
+    // 返回首页可能正在刷新资料，等刷新完成再炼化，避免被 loading 拦截。
+    await this.profileLoadTask;
+    if (this.autoSyncTimer) clearTimeout(this.autoSyncTimer);
+    await this.syncAndCultivate();
   },
 
   buildBreathDots(techniqueDay) {
@@ -477,10 +523,10 @@ Page({
 
     try {
       const weRun = await this.getWeRunData();
+      this.setWeRunAuthorization(true);
       const cloudID = weRun.cloudID || weRun.cloudId;
       if (!cloudID) {
-        const keys = Object.keys(weRun || {}).join(", ") || "无返回字段";
-        throw new Error(`已完成微信运动授权，但未获取到 cloudID。请确认已配置云开发环境、基础库支持云开发，并重新预览真机。返回字段：${keys}`);
+        throw new Error("暂未读取到微信运动步数，请稍后重试。");
       }
 
       const syncResp = await wx.cloud.callFunction({
@@ -517,6 +563,7 @@ Page({
         syncSource,
       }, "pages/index/index");
       this.applyProfile(cultivateResult.data || {});
+      wx.setStorageSync(HOME_AUTO_SYNC_ATTEMPT_KEY, this.data.today);
       const highlight = this.buildSyncResultHighlight({
         previousView,
         cultivateResult,
@@ -564,35 +611,38 @@ Page({
       wx.getWeRunData({
         success: resolve,
         fail: (err) => {
-          // 明确区分错误类型，便于上层处理
           const errMsg = (err && err.errMsg) || String(err);
-          if (errMsg.includes("auth deny") || errMsg.includes("authorize")) {
-            reject(new Error("微信运动未授权"));
+          if (/auth deny|auth denied|authorize.*(?:deny|denied)|微信运动未授权/i.test(errMsg)) {
+            const authError = new Error("微信运动未授权");
+            authError.code = "WERUN_AUTH_DENIED";
+            reject(authError);
           } else {
-            reject(new Error(`获取微信运动数据失败: ${errMsg}`));
+            console.error("获取微信运动数据失败", err);
+            reject(new Error("暂未读取到微信运动步数，请稍后重试。"));
           }
         },
       });
-    }).catch((err) => {
-      // 捕获基础库可能抛出的 "No one promise resolved" 等内部错误
-      const message = err && err.message ? err.message : String(err);
-      if (message.includes("No one promise resolved") || message.includes("getWeRunData:fail")) {
-        throw new Error("微信运动数据获取失败，请确认已授权微信运动");
-      }
-      throw err;
     });
   },
 
   handleSyncError(err, options = {}) {
     const message = err && err.errMsg ? err.errMsg : String(err && err.message ? err.message : err);
-    const needsAuth = message.includes("auth") || message.includes("authorize") || message.includes("getWeRunData:fail");
+    const needsAuth = Boolean(err && err.code === "WERUN_AUTH_DENIED") || message === "微信运动未授权";
+    if (needsAuth) this.setWeRunAuthorization(false);
     if (options.showModal === false) {
       console.error(err);
       return;
     }
+    const safeMessages = [
+      "暂未读取到微信运动步数，请稍后重试。",
+      "微信运动数据中没有今日步数，请稍后重试。",
+      "今日暂未读取到步数，行走后再来修行。",
+    ];
     wx.showModal({
       title: needsAuth ? "需要微信运动授权" : "同步失败",
-      content: needsAuth ? "请允许访问微信运动步数，才能把今日步数转化为修行进度。" : message,
+      content: needsAuth
+        ? "微信运动尚未授权。可在首页开启授权后，再同步今日步数。"
+        : (safeMessages.includes(message) ? message : "暂时无法同步步数，请稍后重试。"),
       showCancel: false,
     });
     console.error(err);
