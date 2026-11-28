@@ -44,7 +44,7 @@
     "swc": false,
     "disableSWC": true
   },
-  "appid": "wxdef14c43c2a82f49",
+  "appid": "touristappid",
   "projectname": "走路涨修为",
   "libVersion": "3.16.0",
   "cloudfunctionTemplateRoot": "cloudfunctionTemplate/",

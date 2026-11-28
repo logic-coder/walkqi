@@ -11,6 +11,7 @@ cloud.init({
 });
 
 const db = cloud.database();
+const { identityView } = require("./shared/identity");
 
 async function ensureCollection(name) {
   try {
@@ -58,9 +59,18 @@ exports.main = async (event = {}) => {
     const dailyRecords = (dailyResp.data || []).filter((row) => row.date <= weekRange.weekEnd);
     const rows = buildRowsFromDailyRecords(dailyRecords, profileByOpenid);
 
+    const visible = new Set(rows.slice(0, limit).map((row) => row.openid));
+    visible.add(openid);
+    const aliases = new Map();
+    const profiles = await db.collection("users").where({ _id: _.in([...visible]) }).limit(100).get();
+    for (const profile of profiles.data || []) {
+      aliases.set(profile._id, identityView(profile, profile._id).alias);
+    }
+    // formatLeaderboard strips openid; replace names by rank-list position first.
+    const enriched = rows.map((row) => aliases.has(row.openid) ? { ...row, alias: aliases.get(row.openid) } : row);
     return {
       success: true,
-      data: formatLeaderboard(rows, openid, limit),
+      data: formatLeaderboard(enriched, openid, limit),
     };
   } catch (err) {
     return {

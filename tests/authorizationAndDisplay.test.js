@@ -253,23 +253,25 @@ test("missing today's record is pending, not a confirmed zero, including legacy 
   assert.equal(page.data.shareDisabled, false);
 });
 
-test("authorized zero steps are a normal state without settlement, modal or daily completion", async () => {
+test("authorized zero steps still check recovery without creating a daily completion", async () => {
   const { page, wx, calls, storage } = createPage();
   page.applyProfile({ totalQi: 2000, streakDays: 3 });
   const before = { totalQi: page.data.totalQi, streakDays: page.data.streakDays };
-  const cloud = wx.cloud.callFunction;
-  wx.cloud.callFunction = (request) => request.name === "syncWeRunData"
-    ? Promise.resolve({ result: { success: true, rawSteps: 0 } }) : cloud(request);
+  wx.cloud.callFunction = async (request) => {
+    calls.cloud.push(request);
+    return { result: request.name === "syncWeRunData" ? { success: true, rawSteps: 0 }
+      : { success: true, rawSteps: 0, data: { totalQi: 2000, streakDays: 3 } } };
+  };
   await page.syncAndCultivate();
   assert.equal(page.data.stepsPending, false);
   assert.equal(page.data.validStepsDisplay, "0");
   assert.equal(page.data.zeroStepsNotice, "已授权，今日暂无可炼化步数");
   assert.equal(page.data.totalQi, before.totalQi);
   assert.equal(page.data.streakDays, before.streakDays);
-  assert.equal(calls.cloud.some(({ name }) => name === "cultivateToday"), false);
+  assert.equal(calls.cloud.some(({ name }) => name === "cultivateToday"), true);
   assert.equal(calls.modals.length + calls.toasts.length, 0);
-  assert.equal(storage.has(autoSyncKey), false);
-  assert.equal(calls.events.some(([event]) => event === "cultivate_success" || event === "sync_steps_fail"), false);
+  assert.equal(storage.get(autoSyncKey).completed, false);
+  assert.equal(calls.events.some(([event]) => event === "sync_steps_fail"), false);
   page.applyProfile({ totalQi: 2000, streakDays: 3 });
   assert.equal(page.data.stepsPending, false);
   assert.equal(page.data.validStepsDisplay, "0");
@@ -280,7 +282,7 @@ test("authorized zero steps are a normal state without settlement, modal or dail
 test("a later zero reading does not erase already cultivated steps or qi", async () => {
   const { page, wx, calls } = createPage();
   page.applyProfile(profile);
-  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0 } });
+  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0, data: profile } });
   await page.syncAndCultivate();
   assert.equal(page.data.validSteps, 5089);
   assert.equal(page.data.qiGained, 6842);
@@ -337,7 +339,7 @@ test("manual retry bypasses the auto cap and successful retry prevents more auto
 test("zero-step auto reads remain eligible for a later retry with positive steps", async () => {
   const { page, wx, calls, storage, advanceClock } = createPage("index", true);
   const cloud = wx.cloud.callFunction;
-  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0 } });
+  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0, data: { totalQi: 0 } } });
   await page.tryAutoSyncOnOpen();
   assert.equal(storage.get(autoSyncKey).completed, false);
   assert.equal(page.data.zeroStepsNotice, "已授权，今日暂无可炼化步数");
@@ -356,7 +358,7 @@ test("a new day resets auto limits and does not retain yesterday's steps on a ze
   const yesterday = page.data.today;
   storage.set(autoSyncKey, { date: yesterday, attempts: 3, completed: true });
   advanceClock(24 * 60 * 60000);
-  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0 } });
+  wx.cloud.callFunction = async () => ({ result: { success: true, rawSteps: 0, data: { totalQi: 991342 } } });
   await page.tryAutoSyncOnOpen();
   assert.notEqual(page.data.today, yesterday);
   assert.equal(page.data.validSteps, 0);
@@ -407,11 +409,13 @@ test("a delayed profile after a zero reading cannot turn zero back into pending"
   let finishProfile;
   wx.cloud.callFunction = ({ name }) => name === "getProfile"
     ? new Promise((resolve) => { finishProfile = resolve; })
-    : Promise.resolve({ result: { success: true, rawSteps: 0 } });
+    : Promise.resolve({ result: { success: true, rawSteps: 0, data: { totalQi: 2000 } } });
   const refresh = page.loadProfile();
-  await page.syncAndCultivate();
+  const sync = page.syncAndCultivate();
+  await Promise.resolve();
   finishProfile({ result: { success: true, data: { totalQi: 2000 } } });
   await refresh;
+  await sync;
   assert.equal(page.data.stepsPending, false);
   assert.equal(page.data.validStepsDisplay, "0");
   assert.equal(page.data.zeroStepsNotice, "已授权，今日暂无可炼化步数");
@@ -525,24 +529,29 @@ test("log dates are short and nonduplicated without altering the source date", (
   assert.equal(page.data.logs[0].displayShortDate, "11/05");
 });
 
-test("syncWeRunData keeps successful parsing while returning only user-safe failures", async () => {
+test("syncWeRunData verifies cloud credentials and rejects caller-provided step lists", async () => {
   const file = path.join(__dirname, "..", "cloudfunctions", "syncWeRunData", "index.js");
   const exported = {};
-  vm.runInNewContext(fs.readFileSync(file, "utf8"), {
-    exports: exported,
-    require: () => ({ init: () => {}, DYNAMIC_CURRENT_ENV: "test" }),
-    console: { error: () => {} },
-  }, { filename: file });
+  const realRequire = createRequire(file);
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const timestamp = Date.parse(`${today}T12:00:00+08:00`) / 1000;
-  const good = await exported.main({ weRunData: { data: { stepInfoList: [{ timestamp, step: 5089 }] } } });
+  let stepInfoList = [{ timestamp, step: 5089 }];
+  const sdk = { init: () => {}, DYNAMIC_CURRENT_ENV: "test", getWXContext: () => ({ OPENID: "test", APPID: "app" }),
+    getOpenData: async ({ list }) => ({ list: [{ cloudID: list[0], data: { stepInfoList } }] }) };
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), {
+    exports: exported,
+    require: (id) => id === "wx-server-sdk" ? sdk : realRequire(id),
+    console: { error: () => {} },
+  }, { filename: file });
+  const good = await exported.main({ cloudID: "verified" });
   assert.equal(good.success, true);
   assert.equal(good.rawSteps, 5089);
   assert.equal(good.date, today);
-  const missing = await exported.main({ weRunData: { data: {} } });
+  stepInfoList = [];
+  const missing = await exported.main({ cloudID: "verified" });
   assert.equal(missing.errMsg, "暂未读取到微信运动步数，请稍后重试。");
   const yesterday = await exported.main({ stepInfoList: [{ timestamp: timestamp - 86400, step: 2 }] });
-  assert.equal(yesterday.errMsg, "微信运动数据中没有今日步数，请稍后重试。");
+  assert.equal(yesterday.errCode, "CLIENT_UPDATE_REQUIRED");
   const invalid = await exported.main({ stepInfoList: [{ timestamp: "invalid", step: 2 }] });
-  assert.equal(invalid.errMsg, "暂未读取到微信运动步数，请稍后重试。");
+  assert.equal(invalid.errCode, "CLIENT_UPDATE_REQUIRED");
 });

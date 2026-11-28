@@ -98,10 +98,10 @@ test("getWeeklyLeaderboard reads daily_steps for a current real-time board", () 
 test("cultivateToday updates weekly rankings without blocking cultivation success", () => {
   const source = read("cloudfunctions", "cultivateToday", "index.js");
 
-  assert.match(source, /weekly_rankings/);
-  assert.match(source, /updateWeeklyRankingSafely/);
-  assert.match(source, /catch[\s\S]*console\.warn\("weekly ranking update failed"/);
-  assert.match(source, /deltaQi:\s*settlement\.deltaQi/);
+  assert.match(source, /pendingRankingDates/);
+  assert.match(source, /refreshRankings/);
+  assert.match(source, /catch[\s\S]*console\.warn\("weekly ranking update pending"/);
+  assert.match(source, /todaySettlement/);
 });
 
 test("realm page exposes weekly leaderboard tab and safe copy", () => {

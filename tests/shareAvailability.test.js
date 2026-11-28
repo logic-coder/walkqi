@@ -47,5 +47,7 @@ test("share card button uses the same friend-share contract and cover image", ()
   assert.match(js, /shareSource:\s*"card"/);
   assert.match(js, /shareSource:\s*"card_timeline"/);
   assert.match(js, /triggerSource:\s*options\.from \|\| "button"/);
-  assert.match(js, /buildAppMessageShare\("card",\s*this\.data\.shareCoverImage \|\| SHARE_COVER_IMAGE\)/);
+  assert.match(js, /getShareImage\(\)/);
+  assert.match(js, /buildAppMessageShare\("card",\s*image\)/);
+  assert.match(js, /return SHARE_COVER_IMAGE;/);
 });

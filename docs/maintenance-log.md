@@ -8,7 +8,202 @@
 - 每条记录必须写清楚：问题或需求、改动内容、用户可见行为、验证结果、是否需要重新部署云函数。
 - 不记录没有依据的猜测；无法验证的内容要明确写为“未验证”。
 
+## 2026-11-29
+
+### 整理源码归档
+
+- 将仓库 AppID 改为占位值，保留空的默认云环境配置。本地配置、调试产物、未启用的提醒模块和用户数据不纳入归档。
+- README 说明源码归档状态、已实现功能和独立部署步骤；不包含面向小程序用户的运营公告。
+- 本地 192 项测试通过，共享副本检查和 Git 差异检查通过。本次仅归档源码，无需部署小程序或云函数。
+
 ## 2026-11-05
+
+### 发布前复核：补齐集合创建与部署脚本
+
+问题或需求：
+
+- 提交小程序版本前，对整批未提交改动做一轮复核。
+
+发现并修复：
+
+- **`cultivation_checkpoints` 集合从未创建**：新版结算在事务里读写该集合，但这一版把旧代码的 `ensureCollection` 全部删掉了。集合不存在时事务内的 `doc().get()` 会抛错，第一次炼化就整体失败（新环境或清库后必然触发）。已在 `cultivateToday` 增加幂等的 `ensureCollections()`，并在 `runTransaction` 之前调用，每个容器实例只执行一次。
+- **`getWeeklyLeaderboard`、`trackEvent` 不在部署脚本里**：`uploadCloudFunction.sh` 只覆盖 5 个函数，漏掉的函数会与新版前端/数据模型混跑。已补齐为 7 个，与 `cloudfunctions/` 目录一致。
+- **`updateProfilePreference` 的防御分支丢失错误文案**：`!user` 抛错没有 `code`，被 catch 统一替换成「暂时无法保存」。已补 `PROFILE_NOT_READY` 码并加入白名单。
+
+新增守卫：
+
+- `tests/cloudDeployReadiness.test.js`：① `cultivateToday` 必须在 `runTransaction` 之前确保集合已建；② 部署脚本与 `cloudfunctions/` 目录必须完全一致。
+- `tests/sharedCopies.test.js` 增补：共享模块之间的兄弟 `require("./x")` 也必须有对应副本，只查 `require("./shared/x")` 会漏掉这一类。
+- `tests/cloudFunctionsSmoke.test.js`：`syncWeRunData`、`getRecentLogs`、`getWeeklyLeaderboard`、`trackEvent` 此前没有任何真实执行测试（只有 cultivateToday / getProfile / updateProfilePreference 被集成测试跑过）。补齐 4 项冒烟测试，覆盖客户端传值被忽略、openid 不外泄、排行榜真实排序、埋点白名单与元数据清洗。为此给 `cloudHarness` 补了 `collection().add()`。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：188 项全部通过。
+- `node scripts/build-cloud-shared.js --check` 退出码 0。
+- 42 个改动/新增 JS 文件全部 `node --check` 通过；无 `console.log`、`debugger`、`.only`、`test.skip` 残留。
+- 未在真机验证。
+
+部署要求：
+
+- 先部署 7 个云函数（getProfile、syncWeRunData、cultivateToday、getRecentLogs、getWeeklyLeaderboard、updateProfilePreference、trackEvent），再上传小程序前端。
+
+### 修复道号预览与当前道号、天机榜不一致
+
+问题或需求：
+
+- 天机榜显示「远山道友」，设置页「当前道号：远山道友」，但「道号预览」和两个选择器都是「青竹 / 道友」——首项，不是本人的道号。
+- 未做任何修改时「保存道号」按钮就是可点的，误触会把道号改成目录第一项。
+
+原因：
+
+- 用户从未改过道号时，云端没有 `aliasSelection`（道号由 `buildAnonymousAlias` 生成，只存在 `user.alias` 文本里）。
+- `makeAliasView` 对缺失的 selection 直接 `Math.max(0, findIndex(...))`，于是索引落到 0，预览变成目录首项，且 `aliasHasChanges` 被判为 true（保存按钮误启用）。
+
+改动内容与用户可见行为：
+
+- 新增 `findAliasSelection(alias, prefixes, suffixes)`：用当前道号文本反解出前缀/后缀（要求拼接结果与道号完全一致），在云端没有 selection 时作为初始选择。
+- `makeAliasView` 的 selection 改为 `profile.aliasSelection || findAliasSelection(...)`。
+- 效果：首次进入设置页时预览、选择器、当前道号三者一致；未改动时保存按钮保持禁用，点击提示「道号未变化」，不会白耗 7 天冷却。
+- 新增测试：云端下发 `aliasSelection: null` 且道号为「松风行者」时，预览/前缀/后缀/索引必须与之一致，`aliasHasChanges` 为 false，保存按钮禁用，且点保存不会调用 `updateProfilePreference`。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：185 项全部通过。
+- 未在真机验证：真实目录下「远山道友」的反解结果（前缀 远山、后缀 道友）未实测。
+
+部署要求：
+
+- 只需重新上传小程序前端。
+
+### 修复设置页「保存道号」按钮溢出卡片
+
+问题或需求：
+
+- 真机设置页的「保存道号」按钮横向溢出卡片，一直顶到屏幕右边缘；同一行的「随机」按钮宽度正常。
+
+原因：
+
+- `.alias-actions` 用的是 `display: grid` + `grid-template-columns: 1fr 1.5fr`，而 `app.wxss` 里的 `.primary-button` / `.secondary-button` 带 `width: 100%`。按钮的 100% 宽度参与 grid 轨道的最小尺寸计算，轨道被撑开后两列总宽超过卡片内容宽度，右侧列因此溢出。
+
+改动内容与用户可见行为：
+
+- `.alias-actions` 改为 `display: flex` + `gap: 16rpx`，与同页已正常工作的 `.alias-pickers` 保持同一套写法。
+- 显式覆盖全局按钮的 `width: 100%`：`.alias-actions` 内两个按钮与 `.permission-panel .secondary-button` 统一 `width: auto; min-width: 0`。
+- 宽度比例保持 1 : 1.5，拆成 `.alias-actions .secondary-button { flex: 1; }` 与 `.alias-actions .primary-button { flex: 1.5; }`。
+- 新增测试：断言 `.alias-actions` 必须是 flex 且不含 grid、两个按钮的 flex 比例、以及共享规则里的 `width: auto` 与 `min-width: 0`。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：184 项全部通过。
+- 期间 `cloudfunctions/quickstartFunctions` 空目录被微信开发者工具重新创建，触发 `projectStructure` 测试失败；该目录为空且不被 Git 跟踪，已删除。
+- 未在真机验证实际渲染宽度，仅确认布局规则与同页已正常的 `.alias-pickers` 一致。
+
+部署要求：
+
+- 只需重新上传小程序前端。
+
+### 道号修改：云端未部署时的静默空选择器改为显式报错
+
+问题或需求：
+
+- 真机设置页出现「当前道号：读取中」「道号预览 `--`」，点开两个选择器都是空白，随机/保存按钮禁用。
+- 排查结论：客户端与本地云函数代码是完整的（`getProfile` 返回 `alias`/`aliasSelection`/`aliasCatalog`，`updateProfilePreference` 支持 `type: "alias"`），但 `git show HEAD:cloudfunctions/getProfile/index.js` 完全不返回这些字段，`HEAD` 的 `updateProfilePreference` 也没有 alias 分支。现象与“云端仍是旧版函数”逐项吻合。
+- 另一个结构性原因：道号前缀/后缀目录只由云端返回，小程序端没有任何本地副本，所以云端不返回时前端只能渲染空选择器，且不报错。
+
+改动内容与用户可见行为：
+
+- `settings.js` 的 `loadProfile`：云端返回的 `aliasCatalog` 为空时抛 `ALIAS_CATALOG_MISSING`，catch 分支显示「道号功能暂不可用，请稍后重试。」，不再把空数组当正常结果。
+- 新增测试：云端资料缺少 `aliasCatalog` 时必须 `aliasLoaded: false`、`showAliasLoadError: true`，且保存/随机按钮保持禁用。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：183 项全部通过。
+- 未验证线上云函数的实际部署版本。
+
+部署要求：
+
+- **必须部署 `getProfile` 与 `updateProfilePreference`**，否则道号功能在真机上不可能工作：旧版不返回 alias 字段，也不接受 `type: "alias"`。
+- 同时需部署 `cultivateToday`（天机榜称号写入修复）。
+
+### 移除首页 hero 顶部的「今日修行」标签并让分隔线跟随内容
+
+问题或需求：
+
+- 首屏还想再短一点；`今日修行` 是纯装饰标签，去掉即可省下一行。
+
+改动内容与用户可见行为：
+
+- 删除首页 hero 顶部的 `.eyebrow` 标签「今日修行」，省下约 26rpx 行高 + 10rpx 间距，合计约 41~46rpx。`.eyebrow` 样式一并从 `index.wxss` 删除；`logs`/`realm`/`settings` 各自有独立副本，不受影响。
+- 原分隔线是 `.cultivation-hero::after` 绝对定位写死 `top: 118rpx`（≤390px 档为 110rpx），删掉标签后必然错位。改为 `.hero-top` 的 `border-bottom` + `padding-bottom: 12rpx`，同时把 `.hero-main` 的 `margin-top` 由 46rpx 收到 34rpx（≤390px 档由 40rpx 收到 28rpx）。标题底部到步数区仍是 46rpx，垂直节奏不变。
+- 新增测试锁定：首页不再有 `.eyebrow`、不再有 `.cultivation-hero::after`、`.hero-top` 必须带 `border-bottom`、`.hero-main` 的 `margin-top` 为 34rpx。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：182 项全部通过。
+- 未在微信开发者工具或真机验证：分隔线在新高度下的观感、`::before` 装饰弧线与内容的相对位置未实测。
+
+部署要求：
+
+- 只需重新上传小程序前端。
+
+### 首页主操作改为底部固定栏，避免平台自动广告把炼化按钮挤出屏幕
+
+问题或需求：
+
+- 「同步步数并炼化」原本是页面流内的最后一个元素，而 `.home-page` 把底部留白覆盖成 0，按钮距页面底部只剩 14~22rpx，几乎贴着 tabBar。
+- 内容一长（大字体机型、出现奇遇卡片）主按钮就被推到屏幕外，必须滚到底才看得到。
+- 微信流量主开启「自动接入广告」后，平台自行往页面流里插入横幅，位置和高度都不可控，会进一步把按钮推得更远。
+
+改动内容与用户可见行为：
+
+- `.home-action-zone` 改为 `position: fixed` 底部固定栏：`bottom/left/right: 0`、`max-width: 860rpx` 居中、`z-index: 20`，加 1rpx 顶部分隔线和渐隐背景；横向内边距与各断点的页面内边距对齐（28 / 24 / 32rpx）。
+- `.home-page` 按断点预留底部空间：基准 152rpx、≤390px 132rpx、≤340px 246rpx、≥430px 192rpx，均不小于固定栏实际高度。
+- 移除历史上为躲 tabBar 打的 `.home-action-zone--with-encounter` 补丁，以及 `actionZoneClass` 动态类名（`index.js` 三处、`index.wxml` 一处）；固定栏统一解决遮挡，不再需要按奇遇状态区分。
+- 新增数值不变量测试 `reserved bottom space covers the fixed action bar at every breakpoint`：从各断点解析操作栏 `min-height`/`padding` 与按钮高度，算出栏高并断言页面预留 ≥ 栏高。
+- 固定栏上沿加 `.home-action-zone::before` 渐隐层：28rpx 高、透明→页面色渐变、`pointer-events: none` 穿透点击。内容滚到栏下时淡出，不再是被硬切一刀。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：该轮为 181 项全部通过；补入 hero 分隔线测试与渐隐层断言后为 182 项全部通过。
+- `node --check miniprogram/pages/index/index.js` 通过。
+- 未在微信开发者工具或真机验证：`position: fixed` 与原生 tabBar 的实际相对位置、极窄屏按钮堆叠后的观感、平台自动广告插入后的真实排布、渐隐层在浅色卡片上的实际过渡效果均未实测。
+
+部署要求：
+
+- 只需重新上传小程序前端，无需部署云函数。
+
+### 修复未提交改动中的阻塞缺陷并暂缓订阅提醒
+
+问题或需求：
+
+- 工作区里未提交的一轮改动，把测试从 141 项全绿带到 188 项中 23 项失败。
+- 分享页每次调用 `buildShareCard` 都抛 `ReferenceError: cacheNumbersMatch is not defined`，分享页一进入就异常。
+- 订阅提醒云函数依赖 `./shared/reminderConfig`，但构建脚本从未复制该模块；`getConfig` 也不返回代码读取的 `available` 字段。
+- 天机榜 `activeTitleName` 因唯一调用点不传参，恒为“未获称号”。
+- `scripts/build-cloud-shared.js --check` 存在盲区：目标清单漏写的模块不会被任何检查发现。
+
+改动内容与用户可见行为：
+
+- 分享卡补上 `cacheNumbersMatch`：仅当缓存属于今天、且与云端同一成长版本时，才复用缓存的展示串，否则按当前数值重算。
+- 境界突破亮点的标题统一为“境界突破”，不再重复当前境界名。
+- 订阅提醒整套代码按用户要求先隐藏：两个云函数、`shared/reminderConfig.js`、对应测试移入 Git 忽略的 `.parked/reminders/`；未删除、未部署、不参与测试，恢复步骤写在该目录 README。
+- 天机榜恢复写入当前称号：`refreshRankings` 从 `activeTitleId` 还原称号后传给 `updateWeeklyRanking`。
+- 新增 `tests/sharedCopies.test.js`：一条执行 `build-cloud-shared.js --check`，一条扫描云函数里所有 `require("./shared/…")` 并校验目标文件存在，覆盖目标清单漏写的盲区。
+- `output/` 与 `.parked/` 加入 `.gitignore`。
+- 19 项失效断言按新实现重新落位：分享页数值改由 canvas 绘制，断言从 WXML/WXSS 类名改到 `shareCard.js` 的绘制函数与字段来源；合规文案扫描范围扩大到 `utils/share.js`、`utils/shareCard.js`。
+
+验证结果：
+
+- `node --test "tests/**/*.test.js"`：179 项全部通过。同一工作区在移除订阅提醒前为 188 项中 23 失败，移除后为 177 项中 19 失败，修复后全绿。
+- 变异测试：向 `cloudfunctions/getProfile/shared/date.js` 注入一行漂移后，`tests/sharedCopies.test.js` 失败 1 项；恢复后该文件哈希与 `shared/date.js` 一致。
+- `node scripts/build-cloud-shared.js --check` 退出码 0。
+- 未在微信开发者工具或真机验证：canvas 绘制、相册保存、订阅消息下发均未实际执行。
+
+部署要求：
+
+- 需要重新上传小程序前端（分享页运行时崩溃修复）。
+- 需要重新部署云函数 `cultivateToday`（排行榜称号写入）。
+- 订阅提醒本轮不部署；`uploadCloudFunction.sh` 原本也未包含这两个函数。
 
 ### 前置授权引导、零步正常态与有限自动重试
 

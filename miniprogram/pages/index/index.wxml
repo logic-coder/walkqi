@@ -10,7 +10,6 @@
   <view class="cultivation-hero">
     <view class="hero-top">
       <view>
-        <view class="eyebrow">今日修行</view>
         <view class="headline">步数入炉，灵气归身</view>
       </view>
     </view>
@@ -51,6 +50,12 @@
     </view>
   </view>
 
+  <view wx:if="{{recoveryNotice}}" class="recovery-notice">
+    <view>{{recoveryNotice}}</view>
+    <view wx:if="{{recoveryTitle}}" class="recovery-title">{{recoveryTitle}}</view>
+    <view wx:if="{{recoveryTitle}}">{{recoverySubtitle}}</view>
+    <view wx:if="{{recoveryTodayText}}">{{recoveryTodayText}}</view>
+  </view>
   <view wx:if="{{showAutoSyncTip}}" class="auto-sync-tip surface" bindtap="goShare" hover-class="soft-press">
     <view>
       <view class="auto-sync-label">今日亮点</view>
@@ -134,7 +139,7 @@
 
   <view wx:if="{{hasLimitTip}}" class="limit-tip">{{limitTip}}</view>
 
-  <view class="{{actionZoneClass}}">
+  <view class="home-action-zone">
     <view class="actions bottom-actions">
       <button wx:if="{{weRunAuthDenied}}" class="primary-button" hover-class="soft-press" disabled="{{syncDisabled}}" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">去开启权限</button>
       <button wx:elif="{{needsWeRunAuth}}" class="primary-button" hover-class="soft-press" loading="{{loading}}" disabled="{{syncDisabled}}" bindtap="syncAndCultivate">授权并炼化</button>

@@ -24,6 +24,133 @@
   padding: 26rpx 28rpx;
 }
 
+.alias-current {
+  color: #17352f;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.alias-preview-label,
+.alias-note,
+.status-note {
+  color: #5f7472;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.alias-preview-label {
+  margin-top: 28rpx;
+}
+
+.alias-preview {
+  color: #14876d;
+  font-size: 38rpx;
+  font-weight: 800;
+  line-height: 1.35;
+  margin-top: 6rpx;
+  min-height: 52rpx;
+}
+
+.alias-pickers {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.alias-pickers picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-control {
+  align-items: center;
+  background: #f2f7f3;
+  border: 1rpx solid rgba(27, 167, 132, 0.2);
+  border-radius: 12rpx;
+  color: #315951;
+  display: flex;
+  font-size: 27rpx;
+  height: 82rpx;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 20rpx;
+}
+
+.picker-arrow {
+  color: #69807b;
+  flex: none;
+  font-size: 28rpx;
+  margin-left: 8rpx;
+}
+
+.alias-note {
+  font-variant-numeric: tabular-nums;
+  margin-top: 16rpx;
+}
+
+.status-note {
+  margin-top: 14rpx;
+}
+
+.alias-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 22rpx;
+}
+
+/* app.wxss 里 .primary-button / .secondary-button 是 width: 100%，
+   放进横排时必须改回 auto，否则会把卡片撑破、按钮溢出到屏幕边缘。 */
+.alias-actions .secondary-button,
+.alias-actions .primary-button,
+.permission-panel .secondary-button {
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  height: 82rpx;
+  line-height: 82rpx;
+  min-width: 0;
+  width: auto;
+}
+
+.alias-actions .secondary-button {
+  flex: 1;
+}
+
+.alias-actions .primary-button {
+  flex: 1.5;
+}
+
+.permission-row {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.permission-name {
+  color: #17352f;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.permission-status {
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.status-authorized {
+  color: #14876d;
+}
+
+.status-closed,
+.status-error {
+  color: #a45c36;
+}
+
+.status-unrequested,
+.status-loading {
+  color: #5f7472;
+}
+
 .info-text {
   color: #4f6865;
   font-size: 30rpx;
@@ -35,8 +162,29 @@
   margin-bottom: 0;
 }
 
+.permission-panel .info-text {
+  margin-bottom: 20rpx;
+}
+
+.text-action {
+  background: transparent;
+  color: #14876d;
+  font-size: 26rpx;
+  margin: 16rpx auto 0;
+  transition: transform 160ms ease;
+  width: 100%;
+}
+
 .settings-actions {
   display: flex;
   flex-direction: column;
   gap: 18rpx;
+  margin-top: 22rpx;
+}
+
+@media screen and (max-width: 350px) {
+  .picker-control {
+    font-size: 24rpx;
+    padding: 0 14rpx;
+  }
 }

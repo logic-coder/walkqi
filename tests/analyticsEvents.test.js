@@ -70,10 +70,10 @@ test("share card records generation and share intent with restrained share copy"
 
   assert.match(js, /trackEvent\("generate_share_card"/);
   assert.match(js, /trackEvent\("share_intent"/);
-  assert.match(js, /buildAppMessageShare\("card",\s*this\.data\.shareCoverImage \|\| SHARE_COVER_IMAGE\)/);
-  assert.match(js, /const DEFAULT_CARD = \{/);
-  assert.match(js, /const card = \{/);
-  assert.match(js, /\.\.\.DEFAULT_CARD/);
+  assert.match(js, /getShareImage\(\)/);
+  assert.match(js, /buildAppMessageShare\("card",\s*image\)/);
+  assert.match(js, /const EMPTY_CARD = buildShareCard\(/);
+  assert.match(js, /card: EMPTY_CARD/);
   assert.ok(generateShareBlock, "generate_share_card metadata block should be present");
   assert.match(generateShareBlock[1], /Number\(card\.rawSteps\)/);
   assert.doesNotMatch(generateShareBlock[1], /this\.data\.card/);
@@ -82,6 +82,6 @@ test("share card records generation and share intent with restrained share copy"
   assert.match(shareUtil, /shareSource=\$\{source\}/);
   assert.match(js, /shareSource:\s*"card"/);
   assert.match(wxml, /open-type="share"/);
-  assert.match(wxml, /分享步数卡/);
+  assert.match(wxml, /分享给好友/);
   assert.match(shareUtil, /今日步数，炼成修为/);
 });

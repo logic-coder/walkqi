@@ -17,13 +17,14 @@
   </view>
 
   <view wx:if="{{hasLogs}}" class="log-list surface">
-    <view class="log-row" wx:for="{{logs}}" wx:key="_id">
+    <view class="log-row" wx:for="{{logs}}" wx:key="date">
       <view class="log-trail">
         <view class="log-trail-line"></view>
         <view class="log-trail-dot"></view>
       </view>
       <view class="log-date">
         <view class="date">{{item.displayDateLabel}}</view>
+        <view wx:if="{{item.recovered}}" class="date-full">补录</view>
         <view wx:if="{{item.displayShortDate}}" class="date-full">{{item.displayShortDate}}</view>
       </view>
       <view class="log-main">

@@ -12,6 +12,11 @@ App({
   },
 
   onLaunch() {
+    if (wx.getUpdateManager) {
+      const manager = wx.getUpdateManager();
+      manager.onUpdateReady(() => wx.showModal({ title: "新版本已准备好", content: "更新后可使用最新修行功能，是否现在重启？",
+        success: (result) => { if (result.confirm) manager.applyUpdate(); } }));
+    }
     if (!wx.cloud) {
       console.error("请使用基础库 2.2.3 或以上版本以使用云开发能力");
       return;

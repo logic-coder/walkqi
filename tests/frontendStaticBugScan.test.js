@@ -21,9 +21,9 @@ test("front-end value styling does not depend on fragile child selectors", () =>
   assert.match(indexWxss, /\.title-strip-value/);
   assert.doesNotMatch(indexWxss, /title-strip text:(first|last)-child/);
 
-  assert.match(shareWxml, /class="card-value"/);
-  assert.match(shareWxss, /\.card-value/);
-  assert.doesNotMatch(shareWxss, /card-line text:last-child/);
+  // 分享页数值改由 canvas 绘制，不再用 WXML 子选择器定位数值节点。
+  assert.doesNotMatch(shareWxss, /:first-child|:last-child/);
+  assert.doesNotMatch(shareWxml, /card-line text:last-child/);
 });
 
 test("front-end templates keep conditional logic precomputed in page state", () => {

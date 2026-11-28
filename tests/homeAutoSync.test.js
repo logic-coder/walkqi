@@ -30,7 +30,7 @@ test("auto sync suppresses passive loading, toast and error modals", () => {
   assert.match(indexJs, /const shouldShowLoading = options\.showLoading !== false/);
   assert.match(indexJs, /const shouldShowToast = options\.showToast !== false/);
   assert.match(indexJs, /if \(shouldShowLoading\) \{\s*wx\.showLoading/);
-  assert.match(indexJs, /if \(shouldShowToast\) \{[\s\S]*wx\.showToast/);
+  assert.match(indexJs, /if \(shouldShowToast && !recovered && currentSteps > 0\) \{[\s\S]*wx\.showToast/);
   assert.match(indexJs, /handleSyncError\(err, \{[\s\S]*showModal:\s*options\.showErrorModal !== false/);
   assert.match(indexJs, /handleSyncError\(err, options = \{\}\)/);
   assert.match(indexJs, /if \(options\.showModal === false\) \{/);

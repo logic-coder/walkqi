@@ -28,6 +28,7 @@ test("front-end large number surfaces use display fields instead of raw values",
   const realmWxml = read("miniprogram", "pages", "realm", "realm.wxml");
   const shareJs = read("miniprogram", "pages", "share", "share.js");
   const shareWxml = read("miniprogram", "pages", "share", "share.wxml");
+  const shareCardJs = read("miniprogram", "utils", "shareCard.js");
 
   assert.match(indexJs, /formatFriendlyNumber/);
   assert.match(logsJs, /displayRawSteps/);
@@ -41,7 +42,7 @@ test("front-end large number surfaces use display fields instead of raw values",
   assert.match(realmWxml, /\{\{totalQiDisplay\}\}/);
   assert.match(realmWxml, /\{\{remainingQiDisplay\}\}/);
   assert.match(realmWxml, /\{\{item\.displayMinQi\}\}/);
-  assert.match(shareWxml, /\{\{card\.rawStepsDisplay\}\}/);
+  assert.match(shareCardJs, /card\.rawStepsDisplay/);
   assert.doesNotMatch(logsWxml, /\{\{item\.rawSteps\}\}/);
   assert.doesNotMatch(logsWxml, /\{\{item\.qiGained\}\}/);
   assert.doesNotMatch(realmWxml, /\{\{totalQi\}\}/);

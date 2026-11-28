@@ -46,7 +46,8 @@ test("dynamic numeric values use tabular figures across secondary pages", () => 
   assert.match(logsWxss, /font-variant-numeric:\s*tabular-nums/);
   assert.match(realmWxss, /\.fragment-count[\s\S]*font-variant-numeric:\s*tabular-nums/);
   assert.match(realmWxss, /\.title-count[\s\S]*font-variant-numeric:\s*tabular-nums/);
-  assert.match(shareWxss, /\.card-value[\s\S]*font-variant-numeric:\s*tabular-nums/);
+  // 分享页数值改由 canvas 绘制，不再受 CSS 字体变体约束。
+  assert.doesNotMatch(shareWxml, /class="card-value"/);
 });
 
 test("realm interactive controls keep comfortable touch targets", () => {
@@ -99,7 +100,7 @@ test("core mobile text is large enough while preserving overflow guards", () => 
   assert.match(realmWxss, /\.practice-small-cycle\s*{[\s\S]*flex-shrink:\s*0/);
 
   assert.match(logsWxss, /\.log-breakdown\s*{[\s\S]*font-size:\s*23rpx/);
-  assert.match(shareWxss, /@media screen and \(max-width:\s*340px\)[\s\S]*\.hero-value\s*{[\s\S]*font-size:\s*76rpx/);
-  assert.match(shareWxss, /@media screen and \(max-width:\s*340px\)[\s\S]*\.card-cell\s*{[\s\S]*min-height:\s*74rpx/);
+  assert.match(shareWxss, /@media screen and \(max-width:\s*340px\)[\s\S]*\.toolbar-button\s*{[\s\S]*font-size:\s*26rpx/);
+  assert.match(shareWxss, /\.toolbar-button\s*{[\s\S]*height:\s*88rpx/);
   assert.match(settingsWxss, /\.info-text\s*{[\s\S]*font-size:\s*30rpx/);
 });

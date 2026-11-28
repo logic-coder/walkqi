@@ -47,6 +47,8 @@ test("app config references only product pages and product-named tab icons", () 
   ]);
 
   const tabIconText = JSON.stringify(appConfig.tabBar.list);
+  assert.equal(projectConfig.appid, "touristappid", "repository should ship a placeholder AppID");
+  assert.equal(require("../miniprogram/config").env, "", "repository should not ship a cloud environment ID");
   assert.doesNotMatch(tabIconText, /examples|goods|business|usercenter/);
   assert.doesNotMatch(JSON.stringify(projectConfig.condition || {}), /databaseGuide|quickstart|example/);
 

@@ -1,73 +1,12 @@
 const cloud = require("wx-server-sdk");
-
-cloud.init({
-  env: cloud.DYNAMIC_CURRENT_ENV,
-});
-
-function formatChinaDate(time = Date.now()) {
-  return new Date(time + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
-function getStepDate(item) {
-  if (!item || !item.timestamp) return "";
-  return formatChinaDate(Number(item.timestamp) * 1000);
-}
-
-function findStepInfoList(input, depth = 0) {
-  if (!input || depth > 5) return null;
-  if (Array.isArray(input)) {
-    const maybeSteps = input.every((item) => item && Object.prototype.hasOwnProperty.call(item, "step"));
-    return maybeSteps ? input : null;
-  }
-  if (typeof input !== "object") return null;
-  if (Array.isArray(input.stepInfoList)) return input.stepInfoList;
-
-  const priorityKeys = ["data", "weRunData", "cloudData", "result"];
-  for (let i = 0; i < priorityKeys.length; i += 1) {
-    const found = findStepInfoList(input[priorityKeys[i]], depth + 1);
-    if (found) return found;
-  }
-
-  const keys = Object.keys(input);
-  for (let i = 0; i < keys.length; i += 1) {
-    if (priorityKeys.includes(keys[i])) continue;
-    const found = findStepInfoList(input[keys[i]], depth + 1);
-    if (found) return found;
-  }
-  return null;
-}
-
-exports.main = async (event) => {
+const { readVerifiedSteps } = require("./shared/weRun");
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+exports.main = async (event = {}) => {
   try {
-    const stepInfoList = findStepInfoList(event) || [];
-
-    if (!Array.isArray(stepInfoList) || stepInfoList.length === 0) {
-      return {
-        success: false,
-        errMsg: "暂未读取到微信运动步数，请稍后重试。",
-      };
-    }
-
-    const today = formatChinaDate();
-    const todayItem = stepInfoList.find((item) => getStepDate(item) === today);
-    if (!todayItem) {
-      return {
-        success: false,
-        errMsg: "微信运动数据中没有今日步数，请稍后重试。",
-      };
-    }
-    const rawSteps = Math.max(Number(todayItem.step) || 0, 0);
-
-    return {
-      success: true,
-      date: today,
-      rawSteps,
-    };
-  } catch (err) {
-    console.error("读取微信运动步数失败", err);
-    return {
-      success: false,
-      errMsg: "暂未读取到微信运动步数，请稍后重试。",
-    };
+    const result = await readVerifiedSteps(cloud, event);
+    return { success: true, date: result.today, rawSteps: result.days[result.today] ?? null, yesterdaySteps: result.days[result.yesterday] ?? null };
+  } catch (error) {
+    console.error("syncWeRunData failed", error);
+    return { success: false, errCode: error.code || "WERUN_DATA_UNAVAILABLE", errMsg: error.code === "CLIENT_UPDATE_REQUIRED" ? error.message : "暂未读取到微信运动步数，请稍后重试。" };
   }
 };

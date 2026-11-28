@@ -1,22 +1,6 @@
-const ALIAS_PREFIXES = ["青竹", "松风", "云岫", "石径", "晨露", "清溪", "远山", "明灯", "白鹿", "玄微"];
-const ALIAS_SUFFIXES = ["道友", "行者", "修士", "步客", "同修", "问道者"];
-
-function hashText(text) {
-  let hash = 2166136261;
-  const value = String(text || "");
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function buildAnonymousAlias(openid) {
-  const hash = hashText(openid);
-  const prefix = ALIAS_PREFIXES[hash % ALIAS_PREFIXES.length];
-  const suffix = ALIAS_SUFFIXES[Math.floor(hash / ALIAS_PREFIXES.length) % ALIAS_SUFFIXES.length];
-  return `${prefix}${suffix}`;
-}
+const { buildAnonymousAlias, identityView } = require("./shared/identity");
+const { addDays } = require("./shared/date");
+const { readOptional } = require("./shared/persistence");
 
 function getChinaDateParts(dateText) {
   const parts = String(dateText || "").split("-").map((item) => Number(item));
@@ -63,7 +47,7 @@ function buildWeeklyRankingData({ openid, user, activeTitleName, weekMeta, recor
   return {
     weekId: weekMeta.weekId,
     openid,
-    alias: buildAnonymousAlias(openid),
+    alias: identityView(user, openid).alias,
     currentRealm: user.currentRealm || "炼气一层",
     activeTitleName: activeTitleName || "未获称号",
     weeklyQi,
@@ -75,27 +59,20 @@ function buildWeeklyRankingData({ openid, user, activeTitleName, weekMeta, recor
 
 async function updateWeeklyRanking({ db, openid, user, activeTitleName, today }) {
   const weekMeta = getWeekMeta(today);
-  const _ = db.command;
-  const resp = await db
-    .collection("daily_steps")
-    .where({
-      openid,
-      date: _.gte(weekMeta.weekStart),
-    })
-    .limit(20)
-    .get();
-  const records = (resp.data || []).filter((item) => item.date <= weekMeta.weekEnd);
-  const data = buildWeeklyRankingData({
-    openid,
-    user,
-    activeTitleName,
-    weekMeta,
-    records,
-    serverDate: db.serverDate(),
+  return db.runTransaction(async (tx) => {
+    const latest = await readOptional(tx, "users", openid);
+    if (!latest) return null;
+    const records = [];
+    for (let i = 0; i < 7; i += 1) {
+      const record = await readOptional(tx, "daily_steps", `${openid}_${addDays(weekMeta.weekStart, i)}`);
+      if (record) records.push(record);
+    }
+    const data = buildWeeklyRankingData({ openid, user: latest, activeTitleName, weekMeta, records, serverDate: Date.now() });
+    await tx.collection("weekly_rankings").doc(`${weekMeta.weekId}_${openid}`).set({ data });
+    const pendingRankingDates = (latest.pendingRankingDates || []).filter((date) => date < weekMeta.weekStart || date > weekMeta.weekEnd);
+    await tx.collection("users").doc(openid).update({ data: { pendingRankingDates } });
+    return data;
   });
-
-  await db.collection("weekly_rankings").doc(`${weekMeta.weekId}_${openid}`).set({ data });
-  return data;
 }
 
 module.exports = {

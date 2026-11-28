@@ -5,6 +5,7 @@ cloud.init({
 });
 
 const db = cloud.database();
+const { publicDaily } = require("./shared/profile");
 
 function formatChinaDate(time = Date.now()) {
   return new Date(time + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -48,7 +49,7 @@ exports.main = async (event) => {
     return {
       success: true,
       data: (resp.data || []).map((item) => ({
-        ...item,
+        ...publicDaily(item),
         dateLabel: dateLabel(item.date),
         baseQi: Number(item.baseQi) || Number(item.qiGained) || 0,
         rareBonusQi: Number(item.rareBonusQi) || 0,

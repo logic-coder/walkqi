@@ -1,15 +1,4 @@
-const ALIAS_PREFIXES = ["青竹", "松风", "云岫", "石径", "晨露", "清溪", "远山", "明灯", "白鹿", "玄微"];
-const ALIAS_SUFFIXES = ["道友", "行者", "修士", "步客", "同修", "问道者"];
-
-function hashText(text) {
-  let hash = 2166136261;
-  const value = String(text || "");
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
+const { buildAnonymousAlias } = require("./shared/identity");
 
 function getChinaDateParts(time = Date.now()) {
   const date = new Date(Number(time) + 8 * 60 * 60 * 1000);
@@ -51,13 +40,6 @@ function getChinaWeekDateRange(time = Date.now()) {
     weekStart: format(monday),
     weekEnd: format(sunday),
   };
-}
-
-function buildAnonymousAlias(openid) {
-  const hash = hashText(openid);
-  const prefix = ALIAS_PREFIXES[hash % ALIAS_PREFIXES.length];
-  const suffix = ALIAS_SUFFIXES[Math.floor(hash / ALIAS_PREFIXES.length) % ALIAS_SUFFIXES.length];
-  return `${prefix}${suffix}`;
 }
 
 function sanitizeRow(row, rank, isMine = false) {

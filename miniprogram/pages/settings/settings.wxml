@@ -1,26 +1,53 @@
 <view class="page settings-page">
   <view class="page-head">
     <view class="eyebrow">设置</view>
-    <view class="page-title">隐私与数据</view>
+    <view class="page-title">修行与权限</view>
   </view>
 
-  <view class="section-title">隐私说明</view>
-  <view class="info-block surface">
-    <view class="info-text">本小程序获取微信运动步数，仅用于计算每日修行进度。</view>
+  <view class="section-title">我的修行</view>
+  <view class="info-block surface alias-panel">
+    <view class="alias-current">当前道号：{{aliasDisplay}}</view>
+    <view class="alias-preview-label">道号预览</view>
+    <view class="alias-preview">{{aliasPreview}}</view>
+    <view class="alias-pickers">
+      <picker mode="selector" range="{{aliasCatalog.prefixes}}" range-key="text" value="{{prefixIndex}}" bindchange="onPrefixChange">
+        <view class="picker-control">{{pickerPrefixText}}<text class="picker-arrow">⌄</text></view>
+      </picker>
+      <picker mode="selector" range="{{aliasCatalog.suffixes}}" range-key="text" value="{{suffixIndex}}" bindchange="onSuffixChange">
+        <view class="picker-control">{{pickerSuffixText}}<text class="picker-arrow">⌄</text></view>
+      </picker>
+    </view>
+    <view wx:if="{{aliasCooldownActive}}" class="alias-note">下次可修改：{{aliasChangeAvailableDate}}</view>
+    <view wx:if="{{showAliasLoadError}}" class="status-note">{{aliasLoadError}}</view>
+    <view class="alias-actions">
+      <button class="secondary-button" hover-class="soft-press" bindtap="randomAlias" disabled="{{aliasRandomDisabled}}">随机</button>
+      <button class="primary-button" hover-class="soft-press" bindtap="saveAlias" disabled="{{aliasSaveDisabled}}">{{aliasSaveLabel}}</button>
+    </view>
+  </view>
+
+  <view class="section-title">权限</view>
+  <view class="info-block surface permission-panel">
+    <view class="permission-row">
+      <view class="permission-name">微信运动</view>
+      <view class="permission-status status-{{weRunStatus}}">{{weRunStatusText}}</view>
+    </view>
+    <view class="info-text">授权后可在首页同步步数并炼化，用于计算每日修行进度。</view>
+    <button wx:if="{{showAuthorizeButton}}" class="secondary-button" hover-class="soft-press" bindtap="authorizeWeRun">授权微信运动</button>
+    <button wx:if="{{showOpenSettingsButton}}" class="secondary-button" hover-class="soft-press" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">打开设置</button>
+    <button wx:if="{{showRetryAuthorizationButton}}" class="secondary-button" hover-class="soft-press" bindtap="retryAuthorizationStatus">重试读取状态</button>
+    <button wx:if="{{showRefreshAuthorizationButton}}" class="secondary-button" hover-class="soft-press" bindtap="retryAuthorizationStatus">刷新授权状态</button>
+    <button wx:if="{{showSettingsLink}}" class="text-action" hover-class="soft-press" open-type="openSetting" bindopensetting="onWeRunSettingsChanged">打开微信设置</button>
+    <view wx:if="{{showAuthorizationError}}" class="status-note">暂时无法读取授权状态；读取失败不代表已关闭权限。</view>
+  </view>
+
+  <view class="section-title">隐私与数据</view>
+  <view class="info-block surface privacy-panel">
+    <view class="info-text">微信运动步数仅用于计算每日修行进度。</view>
     <view class="info-text">本小程序不用于健康诊断，不提供医疗、投资或收益承诺。</view>
     <view class="info-text">本小程序不向第三方出售个人数据。</view>
   </view>
-
-  <view class="section-title">微信运动授权说明</view>
-  <view class="info-block surface">
-    <view class="info-text">首次同步需授权微信运动。未授权时，不会自动读取步数。</view>
-    <view class="info-text">授权后，每天打开首页会尝试自动同步，也可点击“同步步数并炼化”。</view>
-    <view class="info-text">拒绝授权后，可从首页重新开启微信运动权限。</view>
-  </view>
-
-  <view class="section-title">数据操作</view>
   <view class="settings-actions">
-    <button class="secondary-button" hover-class="soft-press" bindtap="clearLocalData">清除本地数据</button>
+    <button class="secondary-button" hover-class="soft-press" bindtap="clearLocalData">清除本地缓存</button>
     <button class="secondary-button" hover-class="soft-press" open-type="feedback">反馈入口</button>
   </view>
 </view>

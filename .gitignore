@@ -1,5 +1,9 @@
 # 本地分析/构建产物
 graphify-out/
+output/
+
+# 待启用功能的本地暂存（不提交、不部署、不参与测试）
+.parked/
 
 # 本地配置
 .claude/

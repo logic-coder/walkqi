@@ -1,309 +1,93 @@
 const cloud = require("wx-server-sdk");
-const {
-  NORMAL_TECHNIQUES,
-  RARE_TECHNIQUES,
-  TITLES,
-  getRealm,
-  createDefaultUser,
-  normalizeUser,
-  settleCultivation,
-  getTechnique,
-  getRareTechnique,
-  getTitle,
-  getRareTechniqueFragmentTarget,
-} = require("./cultivationLogic");
-const {
-  shouldSetDailyRecord,
-  buildDailyRecordSetData,
-} = require("./dailyRecordWrite");
-const { updateWeeklyRanking } = require("./weeklyRanking");
-
-cloud.init({
-  env: cloud.DYNAMIC_CURRENT_ENV,
-});
-
+const { ensureUser, readOptional } = require("./shared/persistence");
+const { growthData, buildProfile } = require("./shared/profile");
+const { readVerifiedSteps } = require("./shared/weRun");
+const { settleWindow } = require("./shared/settlementWindow");
+const { formatChinaDate } = require("./shared/date");
+const { getTitle } = require("./shared/cultivationLogic");
+const { updateWeeklyRanking, getWeekMeta } = require("./weeklyRanking");
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
-const SMALL_CYCLE_TECHNIQUE_COUNT = 7;
-
-function formatChinaDate(time = Date.now()) {
-  return new Date(time + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+// 新的结算流程会写入 cultivation_checkpoints。集合必须先在事务外建好：
+// 集合不存在时，事务里的 doc().get() 会直接抛错，整次炼化都会失败。
+const REQUIRED_COLLECTIONS = [
+  "users", "daily_steps", "cultivation_logs", "weekly_rankings", "cultivation_checkpoints",
+];
+let collectionsReady = false;
+async function ensureCollections() {
+  if (collectionsReady) return;
+  await Promise.all(REQUIRED_COLLECTIONS.map(async (name) => {
+    try { await db.createCollection(name); }
+    catch (error) { /* 集合已存在即可 */ }
+  }));
+  collectionsReady = true;
 }
-
-async function ensureCollection(name) {
-  try {
-    await db.createCollection(name);
-  } catch (err) {
-    // Existing collections throw; that state is fine for this app.
+async function refreshRankings(openid) {
+  const current = await readOptional(db, "users", openid);
+  const title = current?.activeTitleId ? getTitle(current.activeTitleId) : null;
+  const activeTitleName = title ? title.name : "未获称号";
+  const attempted = new Set();
+  for (const date of current?.pendingRankingDates || []) {
+    const week = getWeekMeta(date).weekId;
+    if (attempted.has(week)) continue;
+    attempted.add(week);
+    try { await updateWeeklyRanking({ db, openid, user: current, activeTitleName, today: date }); }
+    catch (error) { console.warn("weekly ranking update pending", error); }
   }
 }
-
-async function getDoc(collection, id) {
+exports.main = async (event = {}) => {
   try {
-    const resp = await db.collection(collection).doc(id).get();
-    return resp.data || null;
-  } catch (err) {
-    return null;
-  }
-}
-
-function buildUserForWrite(user) {
-  return {
-    lastActiveDate: user.lastActiveDate,
-    totalQi: Number(user.totalQi) || 0,
-    currentRealm: user.currentRealm || getRealm(Number(user.totalQi) || 0),
-    streakDays: Number(user.streakDays) || 0,
-    maxStreakDays: Number(user.maxStreakDays) || 0,
-    cumulativeValidSteps: Number(user.cumulativeValidSteps) || 0,
-    currentNormalTechniqueId: user.currentNormalTechniqueId,
-    normalTechniqueDay: Number(user.normalTechniqueDay) || 0,
-    completedNormalTechniqueIds: user.completedNormalTechniqueIds || [],
-    techniqueCycleCount: Number(user.techniqueCycleCount) || 0,
-    smallCycleCount: Number(user.smallCycleCount) || 0,
-    rareTechniqueFragments: Number(user.rareTechniqueFragments) || 0,
-    ownedRareTechniqueIds: user.ownedRareTechniqueIds || [],
-    activeRareTechniqueId: user.activeRareTechniqueId || "",
-    unlockedTitleIds: user.unlockedTitleIds || [],
-    activeTitleId: user.activeTitleId || "",
-  };
-}
-
-function buildSmallCycleView(user) {
-  const techniqueCycleCount = Number(user.techniqueCycleCount) || 0;
-  const smallCycleCount = Math.max(Number(user.smallCycleCount) || 0, Math.floor(techniqueCycleCount / SMALL_CYCLE_TECHNIQUE_COUNT), 0);
-  const smallCycleProgress = techniqueCycleCount % SMALL_CYCLE_TECHNIQUE_COUNT;
-  return {
-    smallCycleCount,
-    smallCycleProgress,
-    smallCycleProgressText: `小周天 ${smallCycleProgress}/${SMALL_CYCLE_TECHNIQUE_COUNT} 门`,
-  };
-}
-
-function findNextNormalTechnique(user) {
-  const offset = Number(user.normalTechniqueDay) > 0 && Number(user.normalTechniqueDay) < 7 ? 1 : 0;
-  const index = ((Number(user.techniqueCycleCount) || 0) + offset) % NORMAL_TECHNIQUES.length;
-  return NORMAL_TECHNIQUES[index] || NORMAL_TECHNIQUES[0];
-}
-
-function enrichProfile(user, todayRecord) {
-  const normalized = normalizeUser(user);
-  const currentTechnique = getTechnique(normalized.currentNormalTechniqueId);
-  const nextNormalTechnique = findNextNormalTechnique(normalized);
-  const activeRareTechnique = getRareTechnique(normalized.activeRareTechniqueId);
-  const activeTitle = getTitle(normalized.activeTitleId);
-
-  return {
-    ...buildUserForWrite(normalized),
-    currentTechnique: {
-      id: currentTechnique.id,
-      name: currentTechnique.name,
-      theme: currentTechnique.theme,
-      day: normalized.normalTechniqueDay,
-      completed: normalized.normalTechniqueDay >= 7,
-    },
-    nextNormalTechnique,
-    ...buildSmallCycleView(normalized),
-    activeRareTechnique,
-    rareTechniqueFragmentTarget: getRareTechniqueFragmentTarget(normalized.ownedRareTechniqueIds),
-    activeTitle,
-    catalogs: {
-      normalTechniques: NORMAL_TECHNIQUES,
-      rareTechniques: RARE_TECHNIQUES,
-      titles: TITLES,
-    },
-    todayCultivated: Boolean(todayRecord),
-    todayRecord,
-  };
-}
-
-async function ensureUser(openid) {
-  await ensureCollection("users");
-  const existing = await getDoc("users", openid);
-  if (existing) return normalizeUser(existing);
-
-  const user = {
-    ...createDefaultUser(),
-    createdAt: db.serverDate(),
-  };
-
-  try {
-    await db.collection("users").doc(openid).set({ data: user });
-  } catch (err) {
-    const afterRace = await getDoc("users", openid);
-    if (afterRace) return normalizeUser(afterRace);
-    throw err;
-  }
-  return normalizeUser(user);
-}
-
-async function updateWeeklyRankingSafely(openid, user, today) {
-  try {
-    const activeTitle = getTitle(user.activeTitleId);
-    await updateWeeklyRanking({
-      db,
-      openid,
-      user,
-      activeTitleName: activeTitle ? activeTitle.name : "未获称号",
-      today,
+    const openid = cloud.getWXContext().OPENID;
+    if (!openid) return { success: false, errMsg: "请重新打开小程序后重试" };
+    await ensureCollections();
+    const now = Date.now();
+    const verified = await readVerifiedSteps(cloud, event, now);
+    await ensureUser(db, openid, now);
+    const result = await db.runTransaction(async (tx) => {
+      if (formatChinaDate() !== verified.today) throw Object.assign(new Error("日期已变化，请重新同步"), { code: "DATE_CHANGED" });
+      const user = await readOptional(tx, "users", openid);
+      const todayId = `${openid}_${verified.today}`;
+      const yesterdayId = `${openid}_${verified.yesterday}`;
+      const todayRecord = await readOptional(tx, "daily_steps", todayId);
+      const yesterdayRecord = await readOptional(tx, "daily_steps", yesterdayId);
+      const checkpoint = await readOptional(tx, "cultivation_checkpoints", todayId);
+      const settlement = settleWindow({ user, todayRecord, yesterdayRecord, checkpoint,
+        observations: verified.days, today: verified.today, openid });
+      const revision = (Number(user.growthVersion) || 0) + (settlement.changed ? 1 : 0);
+      const dates = Object.keys(settlement.writes);
+      for (const date of dates) {
+        const { _id, ...record } = settlement.writes[date];
+        const data = { ...record, openid, date, revision, settledAt: record.settledAt || now, lastCultivatedAt: now };
+        await tx.collection("daily_steps").doc(`${openid}_${date}`).set({ data });
+        if (date === verified.today) settlement.todayRecord = data;
+      }
+      if (!checkpoint && settlement.checkpoint) {
+        await tx.collection("cultivation_checkpoints").doc(todayId).set({ data: { ...settlement.checkpoint, createdAt: now } });
+      }
+      const next = { ...user, ...growthData(settlement.nextUser), growthVersion: revision };
+      if (settlement.changed) {
+        await tx.collection("users").doc(openid).update({ data: { ...growthData(next), growthVersion: revision,
+          pendingRankingDates: [...new Set([...(user.pendingRankingDates || []), ...dates])], updatedAt: now } });
+        await tx.collection("cultivation_logs").doc(`${openid}_${revision}`).set({ data: {
+          openid, revision, date: verified.today, dates, action: settlement.recoveredSettlement ? "cultivate_with_recovery" : "cultivate",
+          beforeQi: user.totalQi, afterQi: next.totalQi, deltaQi: settlement.totalDeltaQi,
+          todaySettlement: settlement.todaySettlement, recoveredSettlement: settlement.recoveredSettlement, createdAt: now,
+        } });
+      }
+      const today = settlement.todaySettlement;
+      return { success: true, alreadyCultivated: !settlement.changed, cumulativeSettlement: true,
+        deltaQi: today?.deltaQi || 0, deltaSteps: today?.deltaSteps || 0, overLimit: today?.overLimit || false,
+        encounter: today?.encounter || null, fragmentsGained: today?.fragmentsGained || 0,
+        synthesizedRareTechniqueId: today?.synthesizedRareTechniqueId || "", titleUnlockedIds: today?.titleUnlockedIds || [],
+        smallCycleRewardQi: today?.smallCycleRewardQi || 0, todaySettlement: today, recoveredSettlement: settlement.recoveredSettlement,
+        pendingRecovery: settlement.pendingRecovery, recoveryStatus: settlement.recoveryStatus, resultVersion: revision,
+        rawSteps: verified.days[verified.today] ?? null, data: buildProfile(next, settlement.todayRecord, openid, now) };
     });
-  } catch (err) {
-    console.warn("weekly ranking update failed", err);
-  }
-}
-
-exports.main = async (event) => {
-  try {
-    const wxContext = cloud.getWXContext();
-    const openid = wxContext.OPENID;
-    const today = formatChinaDate();
-    const docId = `${openid}_${today}`;
-
-    if (!openid) {
-      return { success: false, errMsg: "未获取到 openid" };
-    }
-
-    await Promise.all([
-      ensureCollection("users"),
-      ensureCollection("daily_steps"),
-      ensureCollection("cultivation_logs"),
-      ensureCollection("weekly_rankings"),
-    ]);
-
-    const user = await ensureUser(openid);
-    const existingRecord = await getDoc("daily_steps", docId);
-    const settlement = settleCultivation({
-      user,
-      existingRecord,
-      rawSteps: event.rawSteps,
-      today,
-      seed: `${openid}_${today}`,
-    });
-
-    if (!existingRecord && Number(event.rawSteps) <= 0) {
-      return {
-        success: false,
-        errMsg: "今日暂未读取到步数，行走后再来修行。",
-      };
-    }
-
-    if (settlement.stepRollback) {
-      await updateWeeklyRankingSafely(openid, user, today);
-      return {
-        success: true,
-        alreadyCultivated: true,
-        cumulativeSettlement: true,
-        deltaQi: 0,
-        deltaSteps: 0,
-        overLimit: settlement.overLimit,
-        message: settlement.message,
-        data: enrichProfile(user, existingRecord),
-      };
-    }
-
-    const nextUser = buildUserForWrite(settlement.nextUser);
-    const todayRecord = {
-      ...settlement.todayRecord,
-      openid,
-      date: today,
-      lastCultivatedAt: db.serverDate(),
-      updatedAt: db.serverDate(),
-    };
-    if (!existingRecord) {
-      todayRecord.cultivatedAt = db.serverDate();
-    }
-
-    if (existingRecord && shouldSetDailyRecord(existingRecord, todayRecord)) {
-      await db.collection("daily_steps").doc(docId).set({
-        data: buildDailyRecordSetData(todayRecord),
-      });
-    } else if (existingRecord) {
-      await db.collection("daily_steps").doc(docId).update({
-        data: {
-          rawSteps: todayRecord.rawSteps,
-          validSteps: todayRecord.validSteps,
-          baseQi: todayRecord.baseQi,
-          rareBonusQi: todayRecord.rareBonusQi,
-          normalTechniqueRewardQi: todayRecord.normalTechniqueRewardQi,
-          smallCycleRewardQi: todayRecord.smallCycleRewardQi,
-          normalTechniqueId: todayRecord.normalTechniqueId,
-          normalTechniqueName: todayRecord.normalTechniqueName,
-          normalTechniqueDay: todayRecord.normalTechniqueDay,
-          normalTechniqueCompleted: todayRecord.normalTechniqueCompleted,
-          encounterQi: todayRecord.encounterQi,
-          qiGained: todayRecord.qiGained,
-          realm: todayRecord.realm,
-          encounter: todayRecord.encounter,
-          encounterCheckedSteps: todayRecord.encounterCheckedSteps,
-          fragmentsGained: todayRecord.fragmentsGained,
-          synthesizedRareTechniqueId: todayRecord.synthesizedRareTechniqueId,
-          titleUnlockedIds: todayRecord.titleUnlockedIds,
-          lastCultivatedAt: db.serverDate(),
-          updatedAt: db.serverDate(),
-        },
-      });
-    } else {
-      await db.collection("daily_steps").doc(docId).set({ data: todayRecord });
-    }
-
-    await db.collection("users").doc(openid).update({
-      data: {
-        ...nextUser,
-        updatedAt: db.serverDate(),
-      },
-    });
-
-    await db.collection("cultivation_logs").add({
-      data: {
-        openid,
-        date: today,
-        action: existingRecord ? "cultivate_delta" : "cultivate",
-        beforeQi: Number(user.totalQi) || 0,
-        afterQi: Number(nextUser.totalQi) || 0,
-        beforeRealm: user.currentRealm || getRealm(Number(user.totalQi) || 0),
-        afterRealm: nextUser.currentRealm,
-        previousRawSteps: existingRecord ? Number(existingRecord.rawSteps) || 0 : 0,
-        rawSteps: todayRecord.rawSteps,
-        previousQiGained: existingRecord ? Number(existingRecord.qiGained) || 0 : 0,
-        qiGained: todayRecord.qiGained,
-        deltaSteps: settlement.deltaSteps,
-        deltaQi: settlement.deltaQi,
-        baseQi: todayRecord.baseQi,
-        baseDeltaQi: settlement.baseDeltaQi,
-        rareBonusQi: todayRecord.rareBonusQi,
-        rareBonusDeltaQi: settlement.rareBonusDeltaQi,
-        normalTechniqueRewardQi: todayRecord.normalTechniqueRewardQi,
-        smallCycleRewardQi: settlement.smallCycleRewardQi,
-        encounterQi: settlement.encounterQi,
-        fragmentsGained: settlement.fragmentsGained,
-        synthesizedRareTechniqueId: settlement.synthesizedRareTechniqueId,
-        activeRareTechniqueId: nextUser.activeRareTechniqueId,
-        encounterId: settlement.encounter ? settlement.encounter.id : "",
-        titleUnlockedIds: settlement.titleUnlockedIds,
-        overLimit: settlement.overLimit,
-        createdAt: db.serverDate(),
-      },
-    });
-
-    await updateWeeklyRankingSafely(openid, nextUser, today);
-
-    return {
-      success: true,
-      alreadyCultivated: existingRecord ? settlement.deltaQi === 0 : false,
-      cumulativeSettlement: true,
-      deltaQi: settlement.deltaQi,
-      deltaSteps: settlement.deltaSteps,
-      overLimit: settlement.overLimit,
-      encounter: settlement.encounter,
-      fragmentsGained: settlement.fragmentsGained,
-      synthesizedRareTechniqueId: settlement.synthesizedRareTechniqueId,
-      titleUnlockedIds: settlement.titleUnlockedIds,
-      smallCycleRewardQi: settlement.smallCycleRewardQi,
-      message: settlement.message,
-      data: enrichProfile(nextUser, todayRecord),
-    };
-  } catch (err) {
-    return {
-      success: false,
-      errMsg: err.message || String(err),
-    };
+    try { await refreshRankings(openid); } catch (error) { console.warn("ranking refresh pending", error); }
+    return result;
+  } catch (error) {
+    console.error("cultivateToday failed", error);
+    const safe = ["CLIENT_UPDATE_REQUIRED", "DATE_CHANGED", "WERUN_DATA_UNAVAILABLE"];
+    return { success: false, errCode: error.code || "SETTLEMENT_UNAVAILABLE", errMsg: safe.includes(error.code) ? error.message : "暂时无法完成炼化，请稍后重试。" };
   }
 };

@@ -59,8 +59,12 @@ test("preference update whitelist stays aligned with available titles and rare t
     "utf8",
   );
 
-  assert.deepEqual(extractStringArray(source, "RARE_TECHNIQUE_IDS"), ids(cloud.RARE_TECHNIQUES));
-  assert.deepEqual(extractStringArray(source, "TITLE_IDS"), ids(cloud.TITLES));
+  assert.match(source, /require\("\.\/shared\/cultivationLogic"\)/);
+  const deployed = require("../cloudfunctions/updateProfilePreference/shared/cultivationLogic");
+  assert.deepEqual(ids(deployed.RARE_TECHNIQUES), ids(cloud.RARE_TECHNIQUES));
+  assert.deepEqual(ids(deployed.TITLES), ids(cloud.TITLES));
+  assert.match(source, /user\.unlockedTitleIds\?\.includes\(event\.id\)/);
+  assert.match(source, /user\.ownedRareTechniqueIds\?\.includes\(event\.id\)/);
 });
 
 test("getProfile returns the same expanded realm catalog shape", () => {
@@ -69,11 +73,9 @@ test("getProfile returns the same expanded realm catalog shape", () => {
     "utf8",
   );
 
-  for (const group of ["炼气", "筑基", "结丹", "元婴", "化神", "炼虚", "合体", "大乘"]) {
-    assert.match(source, new RegExp(`group:\\s*"${group}"`));
-  }
-  assert.match(source, /name:\s*"大乘圆满"/);
-  assert.match(source, /minQi:\s*8000000/);
+  assert.match(source, /buildProfile/);
+  const deployed = require("../cloudfunctions/getProfile/shared/cultivationLogic");
+  assert.deepEqual(deployed.REALMS, frontend.REALMS);
 });
 
 test("realm progress handles boundaries and the capped highest realm", () => {

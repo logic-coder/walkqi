@@ -1,64 +1,30 @@
-<view class="page share-page">
-  <view class="share-card">
-    <view class="trail-visual">
-      <view class="trail-mist"></view>
-      <view class="trail-mountain mountain-back"></view>
-      <view class="trail-mountain mountain-front"></view>
-      <view class="realm-gate">
-        <view class="realm-gate-roof"></view>
-        <view class="realm-gate-beam"></view>
-        <view class="realm-gate-pillar pillar-left"></view>
-        <view class="realm-gate-pillar pillar-right"></view>
-      </view>
-      <view class="realm-steps">
-        <view class="realm-step step-top"></view>
-        <view class="realm-step step-middle"></view>
-        <view class="realm-step step-bottom"></view>
-      </view>
-      <view class="realm-aura"></view>
-      <view class="realm-spark spark-left"></view>
-      <view class="realm-spark spark-right"></view>
+<view class="share-page">
+  <view wx:if="{{card.hasTodayData}}" class="poster-stage">
+    <image
+      wx:if="{{posterImage}}"
+      class="poster-preview"
+      src="{{posterImage}}"
+      mode="widthFix"
+      data-src="{{posterImage}}"
+      binderror="onPosterPreviewError"
+    />
+    <view wx:elif="{{generatingPoster}}" class="poster-state">正在生成海报</view>
+    <view wx:elif="{{posterError}}" class="poster-state poster-error">
+      <text>海报生成失败</text>
+      <button class="retry-button" bindtap="onRetryGenerate" disabled="{{generatingPoster}}">重试生成</button>
     </view>
-
-    <view class="card-head">
-      <view>
-        <view class="card-title">今日步数修行记录</view>
-      </view>
-    </view>
-
-    <view wx:if="{{card.hasHighlight}}" class="highlight-band">
-      <view class="highlight-label">今日亮点</view>
-      <view class="highlight-title">{{card.highlight.title}}</view>
-    </view>
-
-    <view class="hero-metric">
-      <view class="hero-label">今日步数</view>
-      <view class="hero-value-row">
-        <text class="hero-value">{{card.rawStepsDisplay}}</text>
-        <text class="hero-unit">步</text>
-      </view>
-    </view>
-
-    <view class="card-grid">
-      <view class="card-cell">
-        <view class="card-label">当前境界</view>
-        <view class="card-value">{{card.currentRealm}}</view>
-      </view>
-      <view class="card-cell">
-        <view class="card-label">连续记录</view>
-        <view class="card-value">{{card.streakDays}} 天</view>
-      </view>
-      <view class="card-cell">
-        <view class="card-label">今日获得</view>
-        <view class="card-value">{{card.qiGainedDisplay}} 灵气</view>
-      </view>
-      <view class="card-cell">
-        <view class="card-label">下一境界</view>
-        <view class="card-value">{{card.nextRealmProgressText}}</view>
-      </view>
-    </view>
-
   </view>
-  <button class="share-action" hover-class="soft-press" open-type="share">分享步数卡</button>
-  <canvas canvas-id="shareCoverCanvas" class="share-cover-canvas"></canvas>
+  <view wx:else class="empty-state">今日暂无步数修行记录</view>
+
+  <canvas canvas-id="shareCoverCanvas" class="render-canvas render-canvas-cover"></canvas>
+  <canvas canvas-id="sharePosterCanvas" class="render-canvas render-canvas-poster"></canvas>
+
+  <view class="share-toolbar">
+    <button class="toolbar-button friend-button" open-type="share" hover-class="soft-press" disabled="{{shareActionDisabled}}">
+      分享给好友
+    </button>
+    <button class="toolbar-button save-button" bindtap="onSavePoster" hover-class="soft-press" disabled="{{saveActionDisabled}}">
+      {{savingPoster ? '正在保存' : '保存图片'}}
+    </button>
+  </view>
 </view>

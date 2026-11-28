@@ -1,9 +1,9 @@
 const RECENT_LOGS_CACHE_KEY = "recentLogsSnapshot";
 const { formatFriendlyNumber } = require("../../utils/cultivation");
+const { formatChinaDate } = require("../../utils/shared/date");
 
 function todayKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return formatChinaDate(Date.now());
 }
 
 function buildLogViews(items = []) {
@@ -14,6 +14,7 @@ function buildLogViews(items = []) {
       ...item,
       displayDateLabel: relativeLabel || shortDate,
       displayShortDate: relativeLabel ? shortDate : "",
+      recovered: item.source === "recovered",
       displayRawSteps: formatFriendlyNumber(item.rawSteps),
       displayQiGained: formatFriendlyNumber(item.qiGained),
       displayBaseQi: formatFriendlyNumber(Number(item.baseQi) || Number(item.qiGained) || 0),
